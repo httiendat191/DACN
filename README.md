@@ -1,4 +1,4 @@
-# Đồ án chuyên ngành về phân tích song song dữ liệu không gian địa lý
+# Đồ án chuyên ngành: Phân tích song song dữ liệu không gian địa lý
 
 Đồ án đánh giá khả năng đi bộ đến công viên và trường tiểu học ở TP.HCM. Phương pháp dùng Dijkstra đa nguồn làm đối chứng tuần tự và đo hai cách thực thi song song trên một máy, gồm multiprocessing và Spark cục bộ.
 
