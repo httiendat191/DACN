@@ -1,0 +1,58 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đối chiếu dịch vụ • TP.HCM</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;background:#f4f7f8;font:15px/1.5 system-ui;color:#143044;padding:3vw}h1{margin:0;font-size:28px}p{max-width:940px}b,a,summary{color:#076a62}summary{cursor:pointer}nav{position:sticky;top:0;background:#f4f7f8;padding:14px 0;z-index:2;border-bottom:1px solid #bcced4}select,input,button{border:1px solid #b9cacf;border-radius:6px;background:white;padding:9px;font:inherit;color:inherit;max-width:100%}button{background:#075f57;color:white;cursor:pointer}article{background:white;margin:12px 0;padding:18px;border:1px solid #dbe6e7;border-radius:8px}article div{display:flex;gap:12px;flex-wrap:wrap;align-items:center}small{display:block;margin:6px 0 12px;font-size:14px;color:#476173}label{display:flex;flex-direction:column;font-size:13px;flex:1;min-width:145px}a{margin-right:10px}#note{color:#984115}#refs{background:#fff;padding:12px}#count{display:block;margin-top:8px}
+</style><body>
+<b>TP.HCM &nbsp; / &nbsp; ĐỐI CHIẾU DỊCH VỤ</b><h1>Kiểm tra từng địa điểm</h1>
+<p>Mở <a href="../../../maps/accessibility_maps.pdf" target="_blank">bản đồ PDF</a>trang 5–8 để tra mã. P là công viên, S là trường. Mỗi điểm trường có một mã tham chiếu riêng. Không dùng chính OSM làm nguồn xác nhận.</p>
+<details><summary>Quy tắc ghi kết quả và cách lưu</summary>
+<p>TP khi xác nhận đúng loại, vị trí và điều kiện sử dụng. FP khi ứng viên sai hoặc bị đếm trùng. EXCLUDE dành cho bản ghi thô ngoài nhóm nghiên cứu, chẳng hạn THCS. Nếu trường hợp ngoài bộ lọc thực sự là trường tiểu học, đánh dấu EXCLUDE cho dòng thô và thêm FN riêng để đo phần bộ lọc bỏ sót. Để trống nếu chưa rõ.</p>
+<p>Với công viên, xác minh hiện trạng và khả năng vào công cộng. Với trường, kiểm tra từng cơ sở. Ghi mã tham chiếu duy nhất cho TP và FN, để trống mã cho FP và EXCLUDE. Có thể lưu riêng nhãn trước. Bổ sung nguồn và ngày nếu cần tính chỉ số kiểm định. Dùng nút thêm FN sau khi đã kiểm tra các tên khác, khuôn viên cùng địa chỉ và điểm sát ranh.</p>
+<p>Trình duyệt thử lưu tự động trên máy. Tải bản JSON để dự phòng, nạp lại qua nút chọn tệp. CSV xuất toàn bộ các phường kể cả dòng chưa xong. Chỉ tính chỉ số sau khi đã rà đủ danh sách tham chiếu độc lập cho từng phường.</p>
+</details>
+<nav><select id="ward"></select> <select id="kind"><option value="">Cả hai dịch vụ</option><option value="park">Công viên</option><option value="school">Tiểu học</option></select>
+<select id="mode"><option value="priority">Ưu tiên</option><option value="all">Toàn bộ</option><option value="todo">Chưa kiểm tra</option></select>
+<button id="fn">+ Thêm FN</button> <button id="csv">Xuất CSV</button> <button id="save">Lưu JSON</button>
+<span id="count"></span><span id="note"></span></nav>
+<details open><summary>Tên trường chưa khớp trong danh mục tham chiếu</summary><div id="refs"></div></details>
+<div id="list"></div><label>Nạp bản JSON đã lưu<input id="upload" type="file" accept=".json"></label>
+<script>
+const base=__RECORDS__, refs=__REFS__, $=id=>document.getElementById(id);
+const cache='dacn-review-'+base.map(r=>r.osm_id+'-'+r.ward).join(',');
+let rows=structuredClone(base);
+function valid(a){return Array.isArray(a)&&a.length>=base.length&&base.every((r,i)=>r.osm_id===a[i]?.osm_id&&r.ward===a[i]?.ward)}
+try{let z=JSON.parse(localStorage.getItem(cache));if(valid(z))rows=z}catch{}
+function el(tag,parent,value){let x=document.createElement(tag);parent.append(x);if(value)x.textContent=value;return x}
+function link(parent,url,t){if(!/^https:\/\//.test(url))return;let a=el('a',parent,t);a.href=url;a.target='_blank';a.rel='noopener'}
+function opt(parent,value,label){el('option',parent,label).value=value}
+for(let w of ['Bến Thành','Bình Tân','Dĩ An','Vũng Tàu',''])opt($('ward'),w,w||'Cả bốn phường')
+function done(r){return !!r.status}
+function update(){
+try{localStorage.setItem(cache,JSON.stringify(rows))}catch{$('note').textContent='Trình duyệt không lưu được. Hãy lưu JSON trước khi đóng.'}
+$('count').textContent='Đang xem '+$('list').children.length+' dòng  ·  Đã đánh dấu '+rows.filter(done).length+'/'+rows.length+' dòng toàn mẫu'}
+function render(){
+let w=$('ward').value,k=$('kind').value,m=$('mode').value;
+$('refs').replaceChildren();$('list').replaceChildren()
+for(let r of refs)if(!w||r.ward===w)link($('refs'),r.url,r.ward+' · '+r.reference_name)
+if(!$('refs').children.length)$('refs').textContent='Tất cả tên trong danh mục đã có ứng viên. Vẫn cần kiểm tra từng địa điểm.'
+for(let r of rows){
+ if(w&&w!==r.ward||k&&k!==r.service||m==='priority'&&!r.priority||m==='todo'&&done(r))continue;
+ let a=el('article',$('list')),h=el('div',a);
+ el('b',h,r.code+'  /  '+r.ward);el('strong',h,r.name||'Chưa có tên')
+ link(h,r.map,'Vị trí');link(h,r.osm,'OSM');link(h,r.evidence,'Nguồn đối chiếu')
+ el('small',a,r.screen+(r.nearby?' · Cách dưới 60 m so với '+r.nearby:'')+(r.repaired?' · Đã sửa hình học':''))
+ let form=el('div',a);
+ for(let [key,title] of Object.entries({status:'Kết quả',ref_id:'Mã tham chiếu',source:'Nguồn xác minh',date:'Ngày đối chiếu',notes:'Ghi chú'})){
+ let l=el('label',form,title),x=el(key==='status'?'select':'input',l)
+ if(key==='status'){opt(x,'','Chưa rõ');for(let c of r.osm_id?['TP','FP','EXCLUDE']:['FN'])opt(x,c,c)}
+ if(key==='date')x.type='date';x.value=r[key]||'';x.oninput=()=>{r[key]=x.value;update()}
+ }
+ if(!r.osm_id)el('button',a,'Bỏ dòng thêm').onclick=()=>{rows=rows.filter(x=>x!==r);render()}
+}update()}
+for(let id of ['ward','kind','mode'])$(id).onchange=render;
+$('fn').onclick=()=>{let w=$('ward').value,k=$('kind').value;if(!w||!k)return alert('Chọn một phường và một dịch vụ trước.');let name=prompt('Tên cơ sở đã xác minh thiếu trên OSM');if(!name)return;rows.push({name,ward:w,service:k,osm_id:'',status:'FN',code:'FN',screen:'Thiếu trong dữ liệu ứng viên',ref_id:'',source:'',date:'',notes:'',priority:true});render();$('list').lastChild.scrollIntoView()}
+function dl(file,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('save').onclick=()=>dl('review.json',JSON.stringify(rows))
+$('upload').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!valid(a))throw Error();rows=a;render()}catch{alert('Không khớp bộ dữ liệu')}}
+$('csv').onclick=()=>{let fields='ward service osm_id ref_id status source date notes name code'.split(' '),q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';dl('reviewed.csv','\uFEFF'+[fields.join(','),...rows.map(r=>fields.map(k=>q(r[k])).join(','))].join('\r\n'))}
+render()
+</script></body></html>

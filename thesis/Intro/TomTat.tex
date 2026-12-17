@@ -1,0 +1,11 @@
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+Đồ án nghiên cứu ứng dụng tính toán song song vào phân tích khả năng tiếp cận dịch vụ bằng hình thức đi bộ tại Thành phố Hồ Chí Minh (TP.HCM). Thực nghiệm tập trung vào hai khâu: chuẩn bị mạng đường và thực hiện truy vấn tìm đường. Việc chuẩn bị mạng bao gồm xác định kết nối giữa các nút và gắn các điểm vào mạng. Sau khi xây dựng mạng, chương trình có thể thực hiện nhiều truy vấn với các ngưỡng khoảng cách khác nhau.
+
+Dữ liệu gồm 468.877 tâm ô có dân số dương, 1.138 bản ghi công viên và 749 bản ghi trường tiểu học trong vùng tìm kiếm. Chương trình sử dụng thuật toán Dijkstra đa nguồn có giới hạn khoảng cách, sau đó phân loại từng ô dân số và tổng hợp kết quả theo 168 đơn vị hành chính cấp xã. Ở ngưỡng 500~m, 19,77\% dân số ước tính tiếp cận được công viên và 22,87\% số trẻ 5--9 tuổi tiếp cận được trường tiểu học theo mô hình. Tỷ lệ chưa xác định tương ứng là 1,32\% và 1,40\%. Thử nghiệm bổ sung tại 48 mốc giờ được thực hiện trên 24 bản ghi dịch vụ có thông tin giờ hoạt động có thể diễn giải.
+
+Trên Windows, đồ án sử dụng multiprocessing (xử lý song song bằng nhiều tiến trình) để đọc các khối dữ liệu đường và nhiều luồng để chiếu điểm lên mạng. Trung vị thời gian thực thi từ bước đọc dữ liệu đầu vào đã chuẩn hóa và tệp đường gốc đến khi có bảng kết quả giảm từ 18,24 xuống 9,28 giây. Trong phép đo riêng trên WSL2 với mạng có sẵn, multiprocessing với bốn tiến trình đạt hệ số tăng tốc 2,95 lần đối với truy vấn công viên ở ngưỡng 500~m; Spark cục bộ với bốn luồng đạt 1,37 lần so với bản tuần tự. Kết quả cho thấy cần ưu tiên song song hóa các bước chuẩn bị dữ liệu khi phải dựng lại mạng; khi mạng đã có sẵn, có thể tập trung tối ưu thời gian truy vấn tìm đường.
+
+\medskip
+\noindent\textbf{Từ khóa} \quad tiếp cận đi bộ, dữ liệu không gian, Dijkstra đa nguồn, multiprocessing, Apache Spark.
+\clearpage

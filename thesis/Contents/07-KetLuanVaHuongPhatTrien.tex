@@ -1,0 +1,49 @@
+\section{Kết luận và hướng phát triển}
+\label{sec:conclusion}
+\subsection{Kết quả chính theo câu hỏi nghiên cứu}
+Trên máy thử nghiệm, song song hóa hai bước chuẩn bị dữ liệu làm giảm trung vị thời gian từ khi đọc đầu vào đến khi có bảng thống kê từ 18,24 xuống 9,28 giây. Kết quả cho thấy việc đọc dữ liệu PBF và chiếu điểm là hai bước cần ưu tiên tối ưu khi phải dựng lại mạng. Khi mạng đã có sẵn, các phép đo tập trung vào hiệu năng của truy vấn tìm đường.
+
+\paragraph*{RQ1. Phân vùng cho phép nối không gian.}
+Đồ án xác định phép nối không gian cần khảo sát là phép gán tâm ô dân số vào đa giác hành chính và đã chuẩn bị bộ dữ liệu đầu vào. Việc so sánh hiệu năng của các chiến lược phân vùng sẽ được thực hiện ở giai đoạn luận văn.
+
+\paragraph*{RQ2. Phân chia nguồn tìm đường.}
+Với bốn tiến trình và 16 nhóm nguồn công viên, phương án sắp xếp theo mã Morton đạt trung vị 102,2 mili giây, so với 189,9 mili giây khi chia ngẫu nhiên. Số cặp đỉnh và khoảng cách trả về cũng giảm. Với trường tiểu học, sắp theo tọa độ và Morton cho kết quả gần nhau. Kết quả cho thấy số nguồn không phải là đại lượng duy nhất quyết định khối lượng xử lý của mỗi tác vụ.
+
+\paragraph*{RQ3. Điều kiện xử lý song song đạt hiệu quả.}
+Khi truy vấn công viên ở ngưỡng 500~m trên WSL2, multiprocessing với bốn tiến trình đạt hệ số tăng tốc 2,95 lần, còn Spark cục bộ với bốn luồng đạt 1,37 lần so với bản tuần tự. Đối với các truy vấn đã khảo sát trên một máy, phương án multiprocessing có thời gian thực thi thấp hơn Spark. Hiệu quả trên cụm nhiều máy chưa được thực nghiệm. Khi so sánh các kịch bản độc lập, việc phân phối từng lô vị trí công viên cho bốn tiến trình đạt hệ số tăng tốc 2,91 lần so với tuần tự trên Windows.
+
+\paragraph*{RQ4. Ý nghĩa của bản đồ tiếp cận.}
+Ở ngưỡng 500~m, theo mô hình và tập dữ liệu đã sử dụng, 19,77\% dân số ước tính tiếp cận được công viên và 22,87\% số trẻ 5--9 tuổi tiếp cận được trường tiểu học. Tỷ lệ chưa xác định lần lượt là 1,32\% và 1,40\%. Hai kết quả dùng mẫu số khác nhau. Với địa bàn có tỷ lệ chưa xác định cao, việc kiểm tra mạng và vị trí lối vào có thể làm thay đổi đáng kể nhận định về mức thiếu dịch vụ.
+
+\subsection{Giới hạn của kết quả}
+Bản đồ thể hiện khả năng tiếp cận đi bộ theo mạng đường và các điểm đại diện dịch vụ trong dữ liệu. Đoạn nối hình học có thể đi qua vật cản, trong khi sự hiện diện của một cơ sở gần nơi cư trú chưa bảo đảm người dân được sử dụng dịch vụ tại đó. Các phiên bản tuần tự và song song cùng sử dụng một tập điểm dịch vụ cố định để so sánh thời gian và kiểm tra tính nhất quán của kết quả. Thử nghiệm 48 mốc giờ chỉ bao gồm 22 công viên và hai trường có dữ liệu giờ hoạt động mà chương trình có thể xử lý. Không có cơ sở để suy rộng biến động theo giờ của nhóm này ra toàn thành phố.
+
+Việc đối chiếu khoảng cách kiểm tra cách chia và hợp nhất kết quả trên cùng một mạng. Do các phiên bản sử dụng chung hàm tìm đường, việc đối chiếu đầu ra không thể phát hiện tất cả sai sót trong chính hàm này. Mọi số đo đều trên một máy, với mạng chỉ có đoạn đi bộ hai chiều sau lọc. Kết quả chưa đánh giá khả năng mở rộng yếu hoặc hiệu năng khi triển khai trên cụm máy.
+
+\subsection{Thiết kế thực nghiệm cho luận văn}
+\label{sec:c6-plan}
+\subsubsection{Phân vùng dữ liệu khi nối tâm ô với địa giới}
+Thí nghiệm RQ1 sử dụng 468.877 tâm ô và 168 đa giác hành chính. Bản tuần tự ghi cặp mã ô và mã địa bàn cùng danh sách điểm chạm biên. Hai phương án so sánh là lưới đều và cây KDB. Cùng quy tắc xử lý điểm trên biên được áp dụng cho cả hai. Đa giác cắt nhiều miền được gửi đến từng miền liên quan. Sau khi loại cặp trùng, toàn bộ tập cặp và tổng trọng số theo địa bàn được so với bản tuần tự.
+
+Các chỉ tiêu đánh giá gồm thời gian tạo phân vùng, thời gian thực hiện phép nối, số cặp ứng viên sau bước lọc, số bản ghi sao chép, dung lượng trao đổi và tỷ số giữa thời gian tác vụ dài nhất với thời gian trung bình. Chỉ các cấu hình có tập cặp kết quả khớp với bản tuần tự mới được sử dụng để so sánh hiệu năng.
+
+\subsubsection{Hiệu năng và độ tin cậy của kết quả}
+Để tách ảnh hưởng của tải và số đơn vị xử lý, thí nghiệm tiếp theo thay đổi riêng số nguồn, số tâm ô và kích thước mạng. Các nhật ký ghi số cung đã xét, thời gian từng tác vụ, lượng dữ liệu trả về và thời gian hợp nhất. Khi có cụm máy, phép đo bao gồm cả phân phối mạng và truyền kết quả. Bản đối chứng một máy dùng cùng đặc tả đầu vào.
+
+Đối với dữ liệu dịch vụ, kế hoạch lấy mẫu phân tầng theo bốn phường và hai nhóm dịch vụ, chọn ngẫu nhiên tối đa ba bản ghi được giữ lại trong mỗi tầng với seed cố định. Mỗi bản ghi có mã, nguồn, ngày, người đối chiếu và kết luận riêng về cổng, quyền đi bộ và lịch hoạt động. Trường hợp thiếu bằng chứng giữ trạng thái chưa xác định. Mẫu này phục vụ kiểm tra quy trình đối chiếu, không dùng để ước lượng tỷ lệ sai trên toàn thành phố.
+
+\subsection{Kế hoạch thực hiện trong 15 tuần}
+\begin{table}[htbp]\centering\small
+\caption{Kế hoạch luận văn và sản phẩm dùng để kiểm tra tiến độ}
+\label{tab:c7-roadmap}
+\begin{tabularx}{\linewidth}{@{}lp{4.1cm}X@{}}\toprule
+Tuần & Nội dung & Sản phẩm và tiêu chí kiểm tra\\\midrule
+1--3 & Cố định dữ liệu và đối chứng & Danh mục mã băm, tập cặp ô và địa bàn, ca kiểm thử điểm chạm ranh và bộ kết quả tuần tự.\\[4pt]
+4--6 & Thực hiện phép nối song song & Hai phương án phân vùng, bảng đối chiếu từng cặp sau loại trùng và nhật ký các trường hợp sai khác.\\[4pt]
+7--8 & Đánh giá tải và vùng biên & Bảng số bản ghi sao chép, thời gian từng tác vụ và lượng dữ liệu trao đổi ở cùng mức tài nguyên.\\[4pt]
+9--10 & Đối chiếu mẫu dịch vụ & Danh sách tối đa 24 điểm theo tầng, hồ sơ kiểm chứng và bảng thay đổi nhãn sau hiệu chỉnh.\\[4pt]
+11 & Trực quan hóa & Bản đồ ba trạng thái có thể truy từ địa bàn đến mã ô, ghi rõ mẫu số theo dịch vụ.\\[4pt]
+12--13 & Đo hiệu năng ở nhiều quy mô & Nhật ký từng lượt, cấu hình máy, trung vị và khoảng dao động của truy vấn riêng và quy trình đầy đủ.\\[4pt]
+14 & Phân tích khả năng mở rộng & Đồ thị tăng tốc và hiệu suất có ghi rõ mốc đối chứng, số tác vụ và phạm vi đo.\\[4pt]
+15 & Hoàn thiện và trình diễn & Báo cáo, bộ mã và hướng dẫn chạy lại một truy vấn từ đầu vào đã kiểm tra.\\\bottomrule
+\end{tabularx}\end{table}

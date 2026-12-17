@@ -1,0 +1,22 @@
+{
+  "args": {
+    "data": "data\\processed\\accessibility",
+    "services": "data\\validation\\hcmgis\\v1\\services_v1.parquet",
+    "pbf": "data\\raw\\osm\\vietnam-261216.osm.pbf",
+    "reference": "data\\processed\\routing_benchmark\\20261217_154750_631850",
+    "out": "data\\processed\\pipeline_v1",
+    "repeat": 7
+  },
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "logical": 32,
+  "physical": 24,
+  "ram": 34070192128,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.18",
+  "versions": {
+    "shapely": "2.1.2",
+    "numpy": "2.3.3",
+    "pandas": "2.3.3",
+    "geopandas": "1.1.4"
+  }
+}

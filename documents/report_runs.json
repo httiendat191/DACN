@@ -1,0 +1,10 @@
+{
+  "pipeline": "data/processed/pipeline_v1",
+  "source": "data/processed/source_v1",
+  "snap": "data/processed/snapping_comparison/20261217_160118_285104",
+  "wsl": "data/processed/routing_scaling/20261217_085700_025469",
+  "graph": "data/processed/routing_benchmark/20261217_154750_631850",
+  "comparison": "data/processed/spark_wsl_comparison/20261217_085546_218227",
+  "ward_codes": "documents/verification/wards.csv",
+  "snap_columns": "documents/verification/snap.parquet"
+}

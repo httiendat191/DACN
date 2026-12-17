@@ -1,0 +1,26 @@
+{
+  "run": "20261217_154750_631850",
+  "workers": 4,
+  "logical_cpu": 32,
+  "physical_cpu": 16,
+  "ram": 16620052480,
+  "cpu": "x86_64",
+  "python": "3.11.18",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "warmups": 2,
+  "repeats": 5,
+  "probes": 3,
+  "limits": [
+    500,
+    1000
+  ],
+  "seed": 42,
+  "seq_init_s": 2.1800000027383248e-07,
+  "mp_init_s": 0.0008472720000014533,
+  "spark": "3.5.5",
+  "master": "local[4]",
+  "reuse": "true",
+  "java": "17.0.9",
+  "spark_init_s": 4.559731841000001,
+  "checks": "PASS"
+}

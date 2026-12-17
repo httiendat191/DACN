@@ -1,0 +1,283 @@
+\section{Thực nghiệm và đánh giá}
+\label{sec:experiments}
+
+\subsection{Mục tiêu và phạm vi thực nghiệm}
+
+Thực nghiệm đánh giá phương pháp trình bày tại Chương~\ref{sec:routing} trên dữ liệu TP.HCM theo hai khía cạnh. Về ứng dụng đô thị, đồ án xác định tỷ lệ dân số tiếp cận được, thiếu tiếp cận và chưa xác định đối với từng loại dịch vụ. Về tính toán, đồ án kiểm chứng sự tương đương giữa phiên bản tuần tự và song song, đồng thời đo thời gian thực thi theo từng phạm vi xử lý.
+
+Để đánh giá khả năng tiếp cận, đồ án sử dụng phiên bản tuần tự để phân loại 468.877 ô dân cư thuộc 168 đơn vị hành chính. Với công viên, trọng số của mỗi ô là dân số ước tính trong ô. Với trường tiểu học, trọng số là số trẻ từ 5 đến 9 tuổi, được dùng để đại diện cho nhóm có nhu cầu đi học. Hai tỷ lệ có mẫu số khác nhau. Vì vậy, việc một địa bàn có tỷ lệ tiếp cận trường cao hơn tỷ lệ tiếp cận công viên chưa đủ để kết luận địa bàn đó có nhiều người đến được trường hơn đến được công viên.
+
+Để đánh giá hiệu năng, đồ án đo riêng thời gian truy vấn trên mạng có sẵn và thời gian của quy trình từ đọc dữ liệu đầu vào đến tổng hợp kết quả. Thí nghiệm trên WSL2 là cơ sở so sánh hiệu năng tìm đường khi thay đổi tài nguyên. Các thí nghiệm bổ sung trên Windows kiểm tra cách chia nguồn, xử lý nhiều kịch bản và song song hóa khâu chuẩn bị. Phụ lục~\ref{app:windows} phân tích các đợt đối chứng ban đầu.
+
+\subsection{Phiên bản tuần tự làm đối chứng}
+
+\subsubsection{Chuẩn bị đầu vào dùng chung}
+
+Mọi phép đo sử dụng danh sách v1 ở Chương~\ref{sec:ch4-data}, gồm 1.138 bản ghi công viên và 749 bản ghi trường tiểu học. Chương trình kiểm tra số mã OSM phân biệt, số điểm từng nhóm và việc loại VT-P01. Kết quả toàn thành phố chỉ xét khoảng cách. Mục~\ref{sec:pilot} xét riêng 24 bản ghi có thông tin giờ hoạt động có thể diễn giải.
+
+Chương trình đọc lại mã nút của 242.441 đối tượng đường từ tệp OSM gốc. Các đoạn đường có cùng cặp nút đầu mút được gộp trước khi chèn điểm chiếu của dân cư và dịch vụ. Bảng~\ref{tab:c6-graph} phân biệt quy mô mạng ban đầu với mạng thực sự dùng để tìm đường.
+
+\begin{table}[htbp]
+\centering
+\caption{Dữ liệu dùng chung cho các truy vấn tìm đường.}
+\label{tab:c6-graph}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+\textbf{Đối tượng} & \textbf{Số lượng} & \textbf{Chưa nối được}\\
+\midrule
+Tâm ô dân cư có dân số dương & 468.877 & 118.946\\
+Điểm đại diện công viên & 1.138 & 4\\
+Điểm đại diện trường tiểu học & 749 & 3\\
+\midrule
+Nút OSM trước khi chèn điểm chiếu & 1.296.199 & ---\\
+Đoạn đường phân biệt giữa các nút & 1.379.913 & ---\\
+Đỉnh sau khi tách cạnh & 1.587.575 & ---\\
+Cung có hướng sau khi tách cạnh & 3.342.578 & ---\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Giới hạn nối 100~m và ngưỡng hành trình 500~m có hai ý nghĩa riêng. Giới hạn gắn điểm quyết định có chấp nhận đoạn nối từ điểm dân cư hoặc điểm đại diện dịch vụ tới mạng đường hay không. Ngưỡng thứ hai áp dụng cho toàn bộ quãng đường từ tâm ô tới điểm dịch vụ. Với giới hạn nối đã chọn, có 1.134 điểm công viên và 746 điểm trường được dùng làm nguồn tìm đường. Bảy điểm còn lại vẫn được giữ để xác định những ô mà kết luận có thể thay đổi nếu có thông tin nối đường tốt hơn.
+
+\subsubsection{Từ khoảng cách trên mạng đến kết quả từng ô}
+
+Với mỗi loại dịch vụ, chương trình lần lượt thực hiện ba bước.
+
+\begin{enumerate}
+\item \textbf{Tìm đường từ tập nguồn.} Mỗi điểm dịch vụ đã nối đóng góp một đỉnh nguồn và chi phí của đoạn nối. Thuật toán~\ref{alg:bounded-routing} thực hiện một lượt tìm đường trên đồ thị đảo chiều cho toàn bộ nhóm dịch vụ ở ngưỡng đang xét. Kết quả được chuyển thành mảng khoảng cách theo mã đỉnh. Các đỉnh chưa tìm được đường trong ngưỡng nhận giá trị $+\infty$.
+\item \textbf{Tra cứu cho từng ô.} Nếu tâm ô đã nối, chương trình cộng chi phí nối của ô vào giá trị tại đỉnh tương ứng. Khi tổng này không vượt ngưỡng, ô được xếp vào nhóm tiếp cận được. Nếu chưa tìm được hành trình thỏa mãn, chương trình kiểm tra tình trạng nối của ô và các dịch vụ chưa nối ở gần theo quy tắc tại Mục~\ref{sec:routing-labels}.
+\item \textbf{Tổng hợp dân số.} Chương trình lưu nhãn theo mã ô, sau đó cộng trọng số của từng nhóm theo mã địa bàn. Tỷ lệ toàn thành phố được tính từ tổng trọng số của tất cả các ô. Nếu lấy trung bình cộng tỷ lệ của các phường, một phường ít dân sẽ có ảnh hưởng ngang với một phường đông dân.
+\end{enumerate}
+
+Chẳng hạn, giả sử đoạn nối từ tâm ô dài 35~m, đường đi trên mạng dài 440~m và đoạn nối cuối dài 25~m. Tổng quãng đường bằng đúng 500~m nên ô được tính là tiếp cận được. Nếu đoạn cuối dài thêm 1~m thì hành trình này vượt ngưỡng. Tuy nhiên, để kết luận cả ô thiếu tiếp cận, còn phải loại trừ khả năng có một dịch vụ khác đáp ứng điều kiện. Do đó, chương trình lấy khoảng cách nhỏ nhất trên toàn bộ tập điểm dịch vụ trước khi phân loại ô.
+
+\subsection{Kiểm chứng và độ nhạy của mô hình}
+
+\subsubsection{Kiểm tra quy tắc tìm đường và kết quả song song}
+
+Các ca kiểm thử trên mạng nhỏ được thiết kế với đầu ra có thể xác định bằng phép tính thủ công. Hai đường cắt nhau trên bản đồ nhưng không có nút chung không được tạo thành lối rẽ. Khi hai điểm có hình chiếu nằm trên cùng một cạnh, hành trình phải đi được giữa hai hình chiếu như ở Hình~\ref{fig:edge-connect}. Với tổng quãng đường lần lượt bằng 499, 500 và 501~m, hai trường hợp đầu đáp ứng ngưỡng 500~m. Trường hợp cuối giúp phát hiện lỗi bỏ sót chi phí nối hoặc so sánh sai ở biên.
+
+Trên mạng thành phố, chương trình đối chiếu từng phần tử của mảng khoảng cách. Hai phiên bản phải thống nhất về tập đỉnh có khoảng cách hữu hạn. Với các đỉnh trong tập này, sai số tuyệt đối cho phép là $10^{-8}$~m và sai số tương đối cho phép bằng 0. Chương trình kiểm tra thêm trạng thái tiếp cận của từng ô vì một sai khác nhỏ về số thực ngay sát ngưỡng vẫn có thể làm đổi kết quả so sánh.
+
+Đợt đối chứng trên Windows gồm hai loại dịch vụ, bốn ngưỡng và ba cách thực thi. Mỗi tổ hợp được chạy sáu lần, kể cả lượt làm nóng. Cả 144 lượt đều đáp ứng các điều kiện kiểm chứng. Sau khi tổng hợp, tổng trọng số của ba trạng thái khớp với tổng trọng số đầu vào ở từng địa bàn. Với cùng loại dịch vụ, mọi ô đã tiếp cận được ở một ngưỡng đều giữ trạng thái đó ở các ngưỡng lớn hơn. Phép kiểm tra này dựa trên tính chất một hành trình hợp lệ ở 300~m cũng hợp lệ ở 500~m nếu mạng và tập nguồn giữ nguyên.
+
+\subsubsection{Ảnh hưởng của cách nối điểm vào mạng}
+\label{sec:c6-snap}
+
+Một tâm ô có thể nằm cách mặt đường vài mét nhưng cách xa hai đầu của đoạn đường đó. Nếu chỉ xét các đỉnh có sẵn, chương trình có thể loại điểm này ngay ở bước nối. Để đo riêng ảnh hưởng của cách nối, đề tài giữ nguyên tập đường, điểm dân cư, dịch vụ và giới hạn nối 100~m. Hai phương án sử dụng chung một mạng đối chứng tạo bằng cách gộp tọa độ trùng nhau. Mạng đối chứng này được dùng riêng để so sánh hai phương pháp gắn điểm. Các phép đo hiệu năng sử dụng mạng nhận diện nút theo mã OSM ở Bảng~\ref{tab:c6-graph}.
+
+\input{Contents/06-KiemChungKetNoi}
+
+\subsubsection{Độ nhạy theo giới hạn gắn điểm}
+\label{sec:snap-sensitivity}
+Trên mạng theo mã OSM, chương trình thay giới hạn gắn cả hai đầu hành trình, chiếu lại các điểm và tách lại cạnh ở từng cấu hình. Ngưỡng đi bộ giữ ở 500~m, kể cả phần đi từ điểm đến đường.
+
+\begin{table}[htbp]\centering\small
+\caption{Ảnh hưởng của giới hạn gắn điểm. Các tỷ lệ tính trên trọng số dân số từng nhóm.}
+\label{tab:snap-cap}
+\begin{tabular}{@{}rr rrr rrr@{}}\toprule
+& & \multicolumn{3}{c}{Công viên} & \multicolumn{3}{c}{Trường tiểu học}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Giới hạn & Ô không & Điểm & Tiếp cận & Chưa xác & Điểm & Tiếp cận & Chưa xác\\
+(m) & nối được & không nối & được (\%) & định (\%) & không nối & được (\%) & định (\%)\\\midrule
+50 & 213.151 & 39 & 19,45 & 6,32 & 117 & 21,58 & 9,45\\
+100 & 118.946 & 4 & 19,77 & 1,32 & 3 & 22,87 & 1,40\\
+200 & 43.674 & 0 & 19,78 & 0,33 & 0 & 22,89 & 0,35\\
+\bottomrule\end{tabular}
+\end{table}
+
+Cột điểm không nối đếm các điểm dịch vụ không nối được nên không làm nguồn tìm đường. Các điểm này vẫn tham gia kiểm tra trạng thái chưa xác định. Tăng giới hạn từ 50 lên 100~m làm tỷ lệ chưa xác định ở nhóm trường giảm từ 9,45\% xuống 1,40\%. Khi tăng giới hạn từ 100 lên 200~m, tỷ lệ trẻ 5--9 tuổi tiếp cận được trường tiểu học chỉ tăng khoảng 0,02 điểm phần trăm. Một đoạn nối dài có thể cắt qua vật cản, nên đồ án sử dụng mốc 100~m cho thực nghiệm chính và trình bày cả ba cấu hình để phân tích độ nhạy; chưa kết luận đây là giới hạn tối ưu.
+
+\subsection{Kết quả tuần tự trên địa bàn TP.HCM}
+\label{sec:c6-access}
+
+\subsubsection{Khả năng tiếp cận trong phạm vi 500 mét}
+
+Ngưỡng chính là 500~m theo lập luận ở Mục~\ref{sec:threshold}. Bảng dưới đây sử dụng cùng tập dân số và mạng theo mã OSM trong Bảng~\ref{tab:c6-graph}.
+
+\begin{table}[htbp]
+\centering
+\caption{Phân bố trọng số dân số ở ngưỡng 500~m. Số người được làm tròn đến hàng đơn vị.}
+\label{tab:c6-city}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Công viên} & \textbf{Trường tiểu học}\\
+\midrule
+Nhóm dân số & Toàn dân & Trẻ 5--9 tuổi\\
+Tổng trọng số & 13.298.710 & 797.890\\
+Tiếp cận được & 2.629.623 & 182.507\\
+Thiếu tiếp cận & 10.493.007 & 604.188\\
+Chưa xác định & 176.080 & 11.195\\
+\midrule
+Tỷ lệ tiếp cận được & 19,77\% & 22,87\%\\
+Tỷ lệ chưa xác định & 1,32\% & 1,40\%\\
+Khoảng tỷ lệ thiếu tiếp cận & 78,90--80,23\% & 75,72--77,13\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Xét nhóm công viên trong Bảng~\ref{tab:c6-city}, hai cận của tỷ lệ thiếu tiếp cận được xác định từ các trường hợp chưa đủ thông tin. Nếu toàn bộ nhóm chưa xác định thực tế đều có đường đi phù hợp, nhóm thiếu tiếp cận gồm khoảng 10.493.007 người, tương ứng 78,90\% tổng dân số ước tính. Nếu toàn bộ 176.080 người chưa xác định đều không có đường đi phù hợp, tỷ lệ thiếu tăng lên 80,23\%. Các phép chia sử dụng trọng số trước khi làm tròn. Khoảng này chỉ phản ánh cách xử lý các ô chưa xác định trong mô hình. Sai số do cơ sở dịch vụ bị bỏ sót hoàn toàn trong dữ liệu không được phản ánh bởi hai cận này.
+
+Tổng số 118.946 ô chưa nối được chiếm khoảng 25,37\% số ô dân cư, trong khi tỷ lệ dân số chưa xác định đối với công viên chỉ là 1,32\%. Số lượng ô và quy mô dân số là hai đại lượng khác nhau vì trọng số dân số của các ô không đồng nhất. Cụ thể, các ô chưa nối có tổng trọng số khoảng 171.249 người. Khoảng 4.831 người còn lại trong nhóm chưa xác định sống ở các ô đã nối vào mạng nhưng có công viên chưa nối ở gần. Vì vậy, không thể dùng tỷ lệ ô chưa nối để thay cho tỷ lệ dân số chưa xác định.
+
+\subsubsection{Độ nhạy theo ngưỡng hành trình}
+
+\begin{table}[htbp]
+\centering
+\caption{Tỷ lệ dân số tiếp cận được và chưa xác định theo ngưỡng hành trình, đơn vị \%.}
+\label{tab:c6-radius}
+\begin{tabular}{@{}r r r r r@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Công viên}} & \multicolumn{2}{c}{\textbf{Trường tiểu học}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Ngưỡng (m)} & Tiếp cận được & Chưa xác định & Tiếp cận được & Chưa xác định\\
+\midrule
+300 & 8,00 & 1,30 & 8,19 & 1,38\\
+400 & 13,56 & 1,31 & 15,19 & 1,39\\
+500 & 19,77 & 1,32 & 22,87 & 1,40\\
+800 & 37,56 & 1,39 & 44,01 & 1,43\\
+1.000 & 46,61 & 1,42 & 54,37 & 1,46\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.96\linewidth]{Images/report/coverage.pdf}
+\caption{Tỷ lệ tiếp cận được tại năm ngưỡng. Đường nối chỉ giúp theo dõi các điểm đã đo.}
+\label{fig:coverage-threshold}
+\end{figure}
+
+Khi tăng ngưỡng từ 500 lên 800~m, tỷ lệ tiếp cận được tăng 17,79 điểm phần trăm đối với công viên và 21,13 điểm phần trăm đối với trường tiểu học, tính từ các trọng số chưa làm tròn. Mức tăng này tương ứng với trọng số dân số của các ô có quãng đường ngắn nhất tìm được lớn hơn 500~m và không quá 800~m. Danh sách dịch vụ giữ nguyên trong phép so sánh này.
+
+Tỷ lệ chưa xác định cũng tăng nhẹ. Khi mở rộng ngưỡng, chương trình phải xét thêm các dịch vụ chưa nối có khoảng cách thẳng tới tâm ô nằm trong phạm vi mới. Một ô từng được xếp vào nhóm thiếu tiếp cận có thể chuyển sang nhóm chưa xác định nếu xuất hiện một bản ghi như vậy. Do đó, khi tăng ngưỡng, cả nhóm tiếp cận được lẫn nhóm chưa xác định đều có thể tăng.
+
+\subsubsection{Khác biệt giữa các địa bàn}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{Images/ch06-coverage.pdf}
+\caption{Tỷ lệ tiếp cận được ở ngưỡng 500~m theo đơn vị hành chính. Hai bản đồ dùng cùng thang màu. Côn Đảo được trình bày trong khung riêng với tỷ lệ khác. Nguồn dữ liệu gồm HCMGIS, WorldPop và các đóng góp cho OpenStreetMap.}
+\label{fig:c6-map}
+\end{figure}
+
+Trên Hình~\ref{fig:c6-map}, màu nền biểu diễn tỷ lệ tiếp cận được. Phần gạch chéo đánh dấu những địa bàn có ít nhất một phần năm trọng số dân số chưa xác định. Mốc 20\% được chọn để người đọc dễ nhận ra nơi cần kiểm tra thêm dữ liệu. Đây là quy ước trình bày bản đồ, không tham gia vào việc phân loại ô.
+
+Chẳng hạn, ở Thạnh An, mô hình chưa tìm được ô có đường đi đến công viên trong 500~m. Tuy nhiên, khoảng 75,16\% trọng số dân số tại đây thuộc nhóm chưa xác định. Tỷ lệ thiếu tiếp cận theo hai cận vì thế trải từ 24,84\% đến 100\%. Nếu chỉ nhìn vào màu nền, người đọc có thể hiểu nhầm rằng đã có đủ bằng chứng để kết luận toàn bộ dân cư ở đây đều thiếu tiếp cận.
+
+\begin{table}[htbp]
+\centering
+\caption{Tỷ lệ tiếp cận được ở bốn phường đã đối chiếu dữ liệu, ngưỡng 500~m.}
+\label{tab:c6-wards}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Phường} & \textbf{Công viên, toàn dân} & \textbf{Trường tiểu học, trẻ 5--9 tuổi}\\
+\midrule
+Bến Thành & 60,99\% & 60,79\%\\
+Bình Tân & 15,29\% & 12,34\%\\
+Dĩ An & 10,23\% & 11,74\%\\
+Vũng Tàu & 21,83\% & 36,22\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong bốn phường ở Bảng~\ref{tab:c6-wards}, Bến Thành có tỷ lệ cao nhất ở cả hai phép tính. Ở Vũng Tàu, hơn một phần ba trọng số trẻ 5--9 tuổi có đường đi tới trường trong ngưỡng, trong khi khoảng một phần năm trọng số toàn dân có đường đi tới công viên. Để giải thích chênh lệch này cần xét đồng thời vị trí dân cư, vị trí từng dịch vụ và khả năng kết nối của mạng. Bốn phường được chọn có chủ đích để rà soát dữ liệu nên không đại diện cho phân bố của toàn thành phố.
+
+\subsection{Thử nghiệm theo giờ trên mẫu có dữ liệu giờ hoạt động}
+\label{sec:pilot}
+
+Thử nghiệm phân tích sự thay đổi của tổng trọng số dân số tiếp cận được theo danh sách cơ sở đang hoạt động tại từng thời điểm. Mẫu gồm 22 công viên và hai trường tiểu học. Cả 24 điểm đại diện đều nối được vào mạng trong giới hạn 100~m. Các cơ sở còn lại nằm ngoài mẫu, kể cả khi ở gần nơi cư trú.
+
+Chương trình xét từng đầu giờ của thứ Tư và Chủ nhật trong tuần không có ngày lễ. Giờ hoạt động từ OSM được áp dụng cho các điểm đại diện; thời điểm mở cửa thuộc khoảng hoạt động, còn thời điểm đóng cửa không thuộc khoảng này. Đây là giả định về thời điểm đến nơi, chưa kiểm chứng tại cổng. Với mỗi tập điểm đang mở khác nhau, chương trình chạy Dijkstra đa nguồn giới hạn 500~m trên mạng đã chiếu điểm lên cạnh. Mỗi ô đạt ngưỡng chỉ đóng góp trọng số một lần cho mỗi loại dịch vụ tại mỗi mốc. Các mốc có cùng tập nguồn dùng lại kết quả.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Một số mốc trong 48 mốc khảo sát. Trọng số dân số được làm tròn đến đơn vị.}
+\label{tab:hourly-pilot}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Công viên} & \multicolumn{2}{c}{Trường tiểu học}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Ngày & Giờ & Số mở & Dân số & Số mở & Trẻ 5--9 tuổi\\
+\midrule
+Thứ Tư & 08 & 18 & 94.164 & 1 & 1.021\\
+       & 09 & 19 & 95.170 & 2 & 2.073\\
+       & 18 & 18 & 110.364 & 0 & 0\\
+       & 23 & 17 & 94.164 & 0 & 0\\
+\midrule
+Chủ nhật & 08 & 19 & 94.219 & 0 & 0\\
+         & 09 & 19 & 94.219 & 0 & 0\\
+         & 18 & 18 & 110.364 & 0 & 0\\
+         & 23 & 17 & 94.164 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Lúc 9 giờ, cả hai ngày đều có 19 công viên mở theo lịch, nhưng một công viên chỉ mở trong tuần làm việc được thay bằng một công viên mở từ thứ Sáu đến Chủ nhật. Do vị trí hai công viên khác nhau, tổng trọng số dân số tiếp cận được chênh lệch khoảng 951 người. Lúc 18 giờ, số công viên mở giảm còn 18 nhưng tổng trọng số lại cao hơn lúc 9 giờ ở cả hai ngày. Chỉ đếm số cơ sở mở sẽ bỏ qua sự khác biệt về phân bố dân cư quanh từng cơ sở.
+
+Cả hai trường trong mẫu đều ghi lịch từ thứ Hai đến thứ Sáu. Giá trị 0 vào Chủ nhật chỉ cho biết không có trường nào trong mẫu mở theo lịch. Với 17 trong 22 công viên ghi mở liên tục và chỉ hai trường có lịch, chưa thể suy rộng kết quả này cho TP.HCM. Các ô không đến được cơ sở đang mở trong mẫu vẫn có thể ở gần một cơ sở chưa rõ lịch.
+\subsection{Hiệu năng tìm đường trên WSL2}
+\label{sec:c6-performance}
+
+\subsubsection{Môi trường thực nghiệm và phạm vi đo thời gian}
+
+Các lần đo sử dụng cùng máy tính có bộ xử lý Intel Core i9-14900HX, 24 nhân vật lý và 32 luồng logic. Trong đó có 8 nhân hiệu năng cao (\textit{P-core}) và 16 nhân tiết kiệm điện (\textit{E-core}) \cite{intelHX}. Windows ghi nhận khoảng 31,7~GiB bộ nhớ chính. Môi trường Linux chạy trên cùng máy thông qua Windows Subsystem for Linux 2 (WSL2). Hai môi trường sử dụng Python 3.11.18, NumPy 2.3.3, PySpark 3.5.5, Apache Sedona 1.7.2 và Java 17. Spark chạy ở chế độ cục bộ. Tham số $p$ biểu thị số tiến trình con tối đa đối với bản multiprocessing và số luồng cấu hình cho Spark \texttt{local[$p$]}. Mỗi tác vụ Spark thực hiện phần tìm đường bằng Python.
+
+Với truy vấn trên mạng có sẵn, thời gian thực thi được tính từ lúc gọi hàm xử lý đến khi thu được mảng khoảng cách đã hợp nhất. Phạm vi đo bao gồm phân phối tác vụ, tìm đường, thu và hợp nhất kết quả. Các bước dựng mạng, lập nhóm, khởi động Spark, kiểm chứng, phân loại và vẽ bản đồ nằm ngoài khoảng đo. Chương trình thực hiện hai lượt làm nóng (\textit{warm-up runs}) rồi lấy trung vị (\textit{median}) của năm lượt. Chỉ số đỉnh dùng 32 bit, khoảng cách dùng 64 bit. Các số đo ở Phụ lục~\ref{app:windows} có cấu hình riêng.
+
+\input{Contents/06-HieuNangWSL}
+
+\subsection{Thực nghiệm bổ sung trên Windows}
+\subsubsection{Thời gian từ đọc dữ liệu đến tổng hợp}
+\label{sec:full}
+Thời gian thực thi được tính từ khi đọc lớp đường đã lọc, dữ liệu dân cư đã gán địa bàn và danh sách dịch vụ v1. Chương trình đọc lại dãy mã nút từ tệp PBF của Việt Nam, dựng mạng, chiếu điểm, thực hiện hai truy vấn ở 500~m và dừng khi có bảng trọng số theo địa bàn trong bộ nhớ. Phạm vi này không gồm tải dữ liệu, lọc OSM ban đầu, rà soát thủ công, ghi bảng ra đĩa hay dựng bản đồ.
+
+Hai phương án dùng chung thuật toán tìm đường tuần tự. Phương án thứ hai đọc các dải khối PBF bằng bốn tiến trình và chiếu điểm bằng bốn luồng ở bước tiếp sau. Phép đo bao gồm thời gian khởi tạo và kết thúc nhóm tiến trình hoặc nhóm luồng. Mỗi phương án chạy một lượt làm nóng và bảy lượt đo, đảo thứ tự hai phương án qua từng vòng. Cả 16 lượt đều khớp với khoảng cách đối chứng từng đỉnh trong dung sai $10^{-8}$~m. Bảng theo địa bàn được so với lượt tuần tự ban đầu trong dung sai tuyệt đối $10^{-6}$ người.
+\begin{table}[htbp]\centering\small
+\caption{Trung vị thời gian từng bước trên Windows cho cả hai dịch vụ, đơn vị giây.}
+\label{tab:pipeline}
+\begin{tabular}{@{}lrr@{}}\toprule
+Bước xử lý & Tuần tự & Chuẩn bị song song\\\midrule
+Đọc ba lớp đầu vào và lập tập mã đường & 0,838 & 0,832\\
+Đọc và giải mã dãy nút từ PBF & 11,005 & 4,259\\
+Dựng nút và đoạn theo mã OSM & 1,111 & 1,115\\
+Tạo chỉ mục và chiếu điểm & 4,120 & 1,911\\
+Tách cạnh và tạo mạng CSR & 0,264 & 0,267\\
+Tìm đường cho hai dịch vụ & 0,402 & 0,411\\
+Phân loại ô và tổng hợp trọng số & 0,457 & 0,470\\\midrule
+\textbf{Trung vị tổng thời gian từng lượt} & \textbf{18,244} & \textbf{9,276}\\
+Nhỏ nhất đến lớn nhất & 18,089--18,439 & 9,228--10,084\\\bottomrule
+\end{tabular}\end{table}
+
+Trung vị tổng thời gian được tính từ tổng thời gian thực thi của từng lượt trong bảy lượt đo, nên không nhất thiết bằng tổng các trung vị theo từng bước. Hai bước đọc mã nút và chiếu điểm chiếm khoảng 83\% thời gian tuần tự nếu ước tính từ các trung vị. Khi song song hóa hai bước này, thời gian giảm khoảng 8,97 giây, tương ứng hệ số tăng tốc 1,97 lần. Riêng hai lượt tìm đường chỉ chiếm khoảng 2,2\% trong bản tuần tự. Khi phải chuẩn bị mạng cho một lượt phân tích, song song hóa khâu chuẩn bị dữ liệu mang lại tiềm năng giảm thời gian lớn hơn so với chỉ tối ưu thuật toán tìm đường.
+
+\subsubsection{So sánh cách chia nguồn}
+\label{sec:groups}
+Thí nghiệm cố định số tiến trình ở mức 4, ngưỡng hành trình ở 500~m và sử dụng cùng một mạng đường. Mỗi loại dịch vụ có 12 cấu hình, xáo trộn thứ tự chạy với seed cố định bằng 42 trong từng vòng. Mỗi cấu hình có một lượt làm nóng và mười lượt đo. Khác với phép đo trên WSL2, phạm vi đo bao gồm cả thời gian lập nhóm nguồn. Chỉ số đỉnh trả về dùng 64 bit. Cả 264 lượt, kể cả làm nóng, đều khớp mảng khoảng cách tuần tự.
+
+\begin{table}[htbp]\centering\small
+\caption{Trung vị thời gian chia nguồn, tìm đường và hợp nhất trên bốn tiến trình, đơn vị mili giây.}
+\label{tab:part}
+\begin{tabular}{@{}lrrr rrr@{}}\toprule
+& \multicolumn{3}{c}{Công viên} & \multicolumn{3}{c}{Trường tiểu học}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Thứ tự hoặc quy tắc & $K=4$ & $K=8$ & $K=16$ & $K=4$ & $K=8$ & $K=16$\\\midrule
+Tọa độ $(x,y)$ & 139,4 & 113,4 & 108,2 & 123,3 & 95,1 & 93,0\\
+Ngẫu nhiên & 165,1 & 176,8 & 189,9 & 121,1 & 115,5 & 114,3\\
+Morton & 130,7 & 117,2 & 102,2 & 118,4 & 105,5 & 93,3\\
+Chi phí theo bậc đỉnh & 170,7 & 185,8 & 195,0 & 115,9 & 115,5 & 116,1\\\bottomrule
+\end{tabular}\end{table}
+
+Khi chia nguồn công viên thành 16 nhóm, thứ tự Morton trả về 177.890 cặp đỉnh và khoảng cách cho 167.708 đỉnh phân biệt. Chia ngẫu nhiên trả về 326.855 cặp. Cùng số nhóm, phương án ngẫu nhiên phát sinh nhiều kết quả trùng hơn và có thời gian trung vị dài hơn. Ước lượng bằng bậc đỉnh cũng không kiểm soát được vùng duyệt trùng nhau, với 331.316 cặp trả về.
+
+Trong mười lượt với 16 nhóm công viên, Morton mất 100,1--105,8 mili giây, thứ tự tọa độ mất 104,8--111,9 mili giây. Với trường học, hai khoảng lần lượt là 92,2--95,8 và 90,6--94,9 mili giây. Các khoảng có phần giao nhau. Chênh lệch trung vị nhỏ giữa hai cách sắp thứ tự ở nhóm trường chưa đủ để ưu tiên một phương án cho mọi truy vấn.
+
+\subsubsection{Một nghìn kịch bản bổ sung điểm công viên}
+\label{sec:scenarios}
+Từ các ô thiếu tiếp cận công viên nhưng đã gắn vào mạng, chương trình lấy tập các đỉnh nối không trùng lặp, sắp theo mã rồi lấy mẫu ngẫu nhiên 1.000 đỉnh không hoàn lại với seed cố định bằng 42. Mỗi kịch bản bổ sung một lối vào công viên giả định tại một đỉnh, với chi phí nối bằng 0. Đây là phép thử vị trí trên mạng, không đánh giá quỹ đất hoặc tính khả thi xây dựng.
+
+Với từng vị trí, chương trình chạy Dijkstra giới hạn 500~m và chỉ cộng trọng số những ô trước đó thuộc nhóm thiếu tiếp cận mà nay đạt ngưỡng. Các ô chưa xác định được giữ ngoài phép tính. Vì từng kịch bản bắt đầu từ hiện trạng ban đầu, không thể cộng kết quả của nhiều kịch bản để suy ra lợi ích khi xây đồng thời nhiều công viên.
+
+Khi mạng và bảng tra ô đã được nạp, bản tuần tự xử lý cả 1.000 kịch bản trong 0,1997 giây theo trung vị (0,1917--0,2041 giây). Bốn tiến trình nhận từng lô mười vị trí, đạt 0,0685 giây (0,0671--0,0709 giây), nhanh hơn 2,91 lần. Hai cách chạy luân phiên, mỗi cách có một lượt làm nóng và mười lượt đo. Tất cả các giá trị tăng thêm đều khớp trong dung sai $10^{-8}$ người. Trung vị mức tăng trong mẫu là khoảng 195 người cho một vị trí. Mức tăng phụ thuộc vào cách lấy mẫu vị trí và không phải là dự báo số lượt sử dụng công viên.
+
+\subsection{Tổng kết chương}
+Khi phải đọc lại dữ liệu đầu vào, thời gian thực thi chủ yếu dành cho giải mã dữ liệu PBF và chiếu điểm. Với mạng có sẵn, cách phân chia nguồn và lượng kết quả trùng lặp ảnh hưởng đến thời gian truy vấn. Các kịch bản độc lập có thể thực thi song song mà không cần hợp nhất khoảng cách giữa các kịch bản. Do phạm vi đo của ba trường hợp khác nhau, không thể nhân các hệ số tăng tốc để suy ra hiệu năng của toàn bộ quy trình.

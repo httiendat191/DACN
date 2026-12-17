@@ -1,0 +1,198 @@
+\section{Nghiên cứu liên quan}
+\label{sec:ch3-related}
+\subsection{Phạm vi khảo sát}
+\label{sec:ch3-scope}
+
+Phần tổng quan ban đầu gồm 16 công trình công bố từ năm 2015 đến năm 2025, chia đều giữa hai hướng ở Bảng~\ref{tab:ch3-access} và Bảng~\ref{tab:ch3-systems}. Các công trình được đối chiếu từ bản toàn văn theo các chủ đề \textit{pedestrian accessibility}, \textit{opening hours}, \textit{spatial join}, \textit{spatial partitioning} và \textit{parallel routing}. Các công trình được lựa chọn phải mô tả phương pháp đo khả năng tiếp cận hoặc cung cấp kết quả thực nghiệm về chi phí xử lý dữ liệu không gian. Các bài chỉ giới thiệu giao diện bản đồ mà không mô tả phương pháp tính không được đưa vào phạm vi khảo sát.
+
+Tổng quan được thực hiện theo phương pháp khảo sát có chọn lọc, không phải tổng quan hệ thống. Do hồ sơ tìm kiếm ban đầu không ghi nhận đầy đủ cơ sở dữ liệu, câu truy vấn và số bài bị loại, phạm vi khảo sát không bảo đảm bao quát toàn bộ tài liệu liên quan. Phần bổ sung đối chiếu hai nghiên cứu tại TP.HCM qua Springer Nature và Taylor \& Francis, thuật toán đường đi ngắn nhất qua ScienceDirect và thư viện Pandana qua kho mã của nhóm phát triển. Các tài liệu bổ sung được phân tích riêng, ngoài 16 công trình trong hai bảng.
+
+\subsection{Khả năng tiếp cận dịch vụ trong đô thị}
+\label{sec:ch3-access}
+
+\subsubsection{Đối tượng dân số và điều kiện đi bộ}
+
+Chỉ số tiếp cận dịch vụ cần được tính theo nhóm dân số có nhu cầu sử dụng dịch vụ đó. Việc lựa chọn nhóm dân số ảnh hưởng trực tiếp đến ý nghĩa của chỉ số.
+
+Tại khu Cittadella thuộc thành phố Parma, Italia, Caselli và cộng sự \cite{caselli2021} khảo sát khả năng đi bộ đến các dịch vụ công. Kết quả cho thấy hơn 70\% cư dân chỉ mất tối đa 15 phút để đi bộ đến một trường mẫu giáo trong khu vực. Đáng chú ý, nhóm tác giả thống kê riêng số cư dân và số trẻ từ 3 đến 6 tuổi theo từng khoảng thời gian đi bộ.
+
+Từ cách tiếp cận này, đồ án sử dụng trọng số trẻ em thay cho tổng dân số khi đánh giá khả năng tiếp cận trường tiểu học.
+
+Bên cạnh độ tuổi, điều kiện của tuyến đường cũng ảnh hưởng đến phạm vi đi bộ. Gaglione và cộng sự \cite{gaglione2021} nghiên cứu khả năng tiếp cận dịch vụ của người cao tuổi tại Naples và Aberdeen. Khi tính thời gian đi bộ, nhóm tác giả xét cả tốc độ di chuyển, độ dốc, chiều rộng vỉa hè và các trở ngại dọc đường. Qua đó, họ phân biệt được những khu vực có ít cơ sở dịch vụ với những khu vực có nhiều cơ sở nhưng người cao tuổi gặp khó khăn khi đi bộ đến đó.
+
+Tại TP.HCM, K. H. Le và cộng sự \cite{leHealth} phân tích vùng phục vụ bệnh viện và phòng khám dựa trên thời gian di chuyển bằng đường bộ, kết hợp dữ liệu dân số với điểm chất lượng cơ sở. T. H. A. Le và cộng sự \cite{leWalk} khảo sát 381 cặp trẻ em và phụ huynh, đồng thời quan sát 88 tuyến đi bộ tại khu vực trung tâm. Cả hai nghiên cứu đều cho thấy giới hạn khi chỉ dùng chiều dài tuyến. Hai hành trình bằng nhau về mét có thể khác về điều kiện đi bộ hoặc chất lượng dịch vụ ở điểm đến.
+
+\subsubsection{Lịch hoạt động và thời gian đi lại}
+
+Khả năng tiếp cận dịch vụ có thể thay đổi trong ngày do lịch hoạt động của cơ sở hoặc sự thay đổi của thời gian di chuyển, chẳng hạn thời gian chờ xe buýt vào các khung giờ khác nhau.
+
+Widener và cộng sự \cite{widener2017} phân tích khả năng đến cửa hàng thực phẩm tại Toronto bằng cách kết hợp lịch mở cửa với thời gian đi lại bằng nhiều phương tiện. 
+
+Phương pháp của nhóm tác giả còn yêu cầu dành ít nhất 20 phút cho việc mua sắm sau khi khách đến nơi. Ví dụ, nếu một cửa hàng đóng cửa lúc 21 giờ, người xuất phát lúc 20 giờ 30 phút chỉ còn tối đa 10 phút để di chuyển. Quy tắc này giúp loại những trường hợp khách đến kịp trước giờ đóng cửa nhưng không còn đủ thời gian mua hàng.
+
+Langford, Price và Higgs \cite{langford2022} khảo sát 464 chi nhánh ngân hàng tại Wales. Có 443 chi nhánh mở lúc 11 giờ thứ Ba và 170 chi nhánh mở lúc 11 giờ thứ Bảy. Số điểm dịch vụ cố định trên bản đồ vì thế có thể khác xa số điểm phục vụ vào lúc khảo sát.
+
+
+
+Tại TP.HCM, dữ liệu giờ hoạt động chỉ có ở một phần nhỏ số cơ sở. Vì vậy, thử nghiệm theo giờ được thực hiện riêng, không dùng để suy rộng kết quả cho toàn thành phố.
+
+\subsubsection{Nơi cư trú và hành trình hằng ngày}
+
+Việc chỉ đo khả năng tiếp cận từ nơi cư trú có thể bỏ qua cơ hội sử dụng dịch vụ dọc các hành trình thường ngày, chẳng hạn mua thực phẩm gần ga tàu trên đường đi làm về.
+
+Ng, Chen và Jenelius \cite{ng2025} đã lượng hóa ảnh hưởng của việc thay đổi nơi xuất phát tại Stockholm bằng dữ liệu thẻ của những hành khách thường xuyên sử dụng giao thông công cộng. Khi lấy nơi ở làm điểm xuất phát, 15,7\% số vùng được khảo sát thiếu cửa hàng thực phẩm trong phạm vi đi bộ 15 phút. Khi tính thêm những địa điểm hành khách thường đi qua, tỷ lệ này giảm còn 0,2\%. Cả hai tỷ lệ đều tính theo số vùng có dữ liệu hành khách trong mẫu nghiên cứu.
+
+Đồ án đo tiếp cận từ nơi cư trú. Dữ liệu dân số tĩnh không cho phép xác định vị trí của từng người sau khi đi làm hoặc đi học.
+
+\subsubsection{Chênh lệch bên trong địa bàn}
+
+Cách tổng hợp kết quả theo đơn vị hành chính ảnh hưởng đến khả năng nhận diện các khu dân cư thiếu tiếp cận. Một phường có tỷ lệ tiếp cận cao vẫn có thể có một cụm dân cư nằm xa phần lớn cơ sở dịch vụ. Nếu chỉ xem số liệu chung của phường, người đọc khó xác định vị trí của cụm dân cư này.
+
+Liu và cộng sự \cite{liu2025} nghiên cứu khả năng tiếp cận dịch vụ chăm sóc sức khỏe ban đầu trong 15 phút tại Ma Cao. Nhóm tác giả sử dụng dữ liệu nhà ở có độ phân giải cao và phương pháp vùng phục vụ nổi hai bước cải tiến (\textit{enhanced two-step floating catchment area}, E2SFCA). Phương pháp này xét cả nguồn lực của cơ sở y tế và số người cùng có khả năng sử dụng nguồn lực đó.
+
+Để đánh giá mức chênh lệch giữa các khu dân cư, nhóm tác giả tính hệ số Gini cho chỉ số tiếp cận. Hệ số càng cao, mức tiếp cận giữa các nhóm dân cư càng chênh lệch. Tại São Francisco Xavier và Nossa Senhora do Carmo, hệ số này lần lượt là 0,986 và 0,973, trong khi giá trị chung của Ma Cao là 0,724 \cite{liu2025}. Như vậy, ngay trong từng địa bàn, mức chênh lệch có thể lớn hơn mức quan sát được trên toàn thành phố.
+
+Tại TP.HCM, đồ án lưu kết quả theo ô để truy lại từng trường hợp và lập bản đồ theo đơn vị hành chính. Một phường đông dân có thể có tỷ lệ thiếu tiếp cận thấp nhưng số người bị ảnh hưởng vẫn lớn.
+
+\subsubsection{Khoảng cách, diện tích và nhu cầu sử dụng công viên}
+
+Khoảng cách hoặc thời gian đi bộ đến công viên chưa phản ánh mức độ đáp ứng nhu cầu sử dụng. Hai khu dân cư có cùng thời gian đi bộ đến công viên vẫn có thể chênh lệch đáng kể về diện tích cây xanh trên đầu người.
+
+Tại Trùng Khánh, Jin và cộng sự \cite{jin2023} so sánh hai cách đánh giá không gian xanh. Phương pháp thứ nhất xác định vùng tiếp cận công viên theo thời gian đi bộ trên mạng đường. Phương pháp thứ hai xét thêm diện tích xanh và số người có khả năng sử dụng, với trọng số giảm theo khoảng cách. Với cách thứ nhất, các khu vực khó tiếp cận tập trung rõ ở vùng ven. Khi xét thêm nhu cầu sử dụng, một số khu vực trung tâm dù có nhiều công viên vẫn thiếu không gian xanh.
+
+Sự khác biệt giữa hai cách đo còn ảnh hưởng đến phương án đầu tư. Tại Vũ Hán, Chen, Men và Ke \cite{chen2023} giữ nguyên các vị trí được chọn để bổ sung không gian xanh và thay đổi cách phân bổ diện tích cho từng vị trí. Nhóm tác giả so sánh ba phương án gồm chia đều diện tích, chia theo dân số và chia theo mức tiếp cận ban đầu. Phương án chia đều giúp nhiều ô phố đạt chuẩn nhất. Trong khi đó, phương án dựa trên mức tiếp cận ban đầu cho hệ số Gini thấp nhất, đạt 0,678 so với 0,683 và 0,687 của hai phương án còn lại.
+
+Đồ án xét mức tăng số người tiếp cận được khi thêm từng điểm công viên giả định. Dữ liệu chưa đủ để suy ra diện tích, chi phí xây dựng hoặc sức chứa của công viên.
+
+Bảng~\ref{tab:ch3-access} tóm tắt những điểm khác nhau trong cách đo khả năng tiếp cận. Các kết quả định lượng ở từng thành phố được dùng để minh họa ảnh hưởng của cách đo, không dùng để đặt ngưỡng đi bộ cho TP.HCM.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{Các yếu tố ảnh hưởng đến kết quả đánh giá khả năng tiếp cận}
+\label{tab:ch3-access}
+\begingroup\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}XX@{}}
+\toprule
+\textbf{Nghiên cứu} & \textbf{Cách đánh giá} & \textbf{Ý nghĩa đối với đề tài} \\
+\midrule
+Caselli và cộng sự \cite{caselli2021} & Thống kê cư dân và trẻ mẫu giáo trong vùng đi bộ đến trường. & Chọn nhóm dân số phù hợp với từng loại dịch vụ. \\
+Gaglione và cộng sự \cite{gaglione2021} & Xét tốc độ đi bộ và trở ngại trên tuyến đường. & Nêu rõ giới hạn của bản đồ nếu thiếu dữ liệu vỉa hè và độ dốc. \\
+Widener và cộng sự \cite{widener2017} & Kết hợp thời gian đi lại, giờ mở cửa và thời gian mua sắm. & Phân biệt thời điểm cơ sở mở cửa với khả năng đến kịp để sử dụng dịch vụ. \\
+Langford và cộng sự \cite{langford2022} & So sánh khả năng đến ngân hàng theo ngày và phương tiện. & Xác định khu dân cư bị ảnh hưởng khi lịch hoạt động thay đổi. \\
+Ng và cộng sự \cite{ng2025} & So sánh cơ hội mua hàng từ nơi ở và dọc hành trình. & Giới hạn kết luận ở khả năng tiếp cận từ nơi cư trú. \\
+Liu và cộng sự \cite{liu2025} & Đo chênh lệch tiếp cận y tế giữa các địa bàn và trong từng địa bàn. & Giữ kết quả ở cấp ô lưới để nhận diện các cụm dân cư bị bỏ sót. \\
+Jin và cộng sự \cite{jin2023} & So sánh vùng đi bộ với diện tích xanh có tính đến nhu cầu. & Phân biệt khả năng đến công viên với mức đáp ứng về diện tích. \\
+Chen và cộng sự \cite{chen2023} & Thay đổi diện tích phân bổ tại cùng các vị trí. & Xác định rõ mục tiêu khi so sánh các phương án bổ sung công viên. \\
+\bottomrule
+\end{tabularx}\endgroup
+\end{minipage}\par\medskip
+
+\subsection{Xử lý song song dữ liệu không gian}
+\label{sec:ch3-computing}
+
+Khối lượng tính toán của phép nối không gian phụ thuộc vào số đối tượng hình học cần kiểm tra, trong khi truy vấn tìm đường phụ thuộc vào số đỉnh và cạnh phải duyệt trong ngưỡng khảo sát. Vì vậy, hai phép toán cần các chiến lược phân chia công việc phù hợp.
+
+\subsubsection{Chi phí chuẩn bị và khả năng dùng lại dữ liệu}
+
+Khi địa giới và lưới dân cư giữ nguyên, mỗi ô chỉ cần được gán địa bàn một lần. Kết quả này có thể dùng lại cho mọi loại dịch vụ và ngưỡng hành trình.
+
+Lợi ích của việc dùng lại dữ liệu đã được Yu, Wu và Sarwat \cite{yu2015geo} minh họa trong nghiên cứu về GeoSpark. Ở một thí nghiệm, các tác giả sử dụng hai tập dữ liệu TIGER ZCTA và TIGER Edges có dung lượng lần lượt là 1,5~GB và 62~GB để xác định những đối tượng cùng xuất hiện trong một khu vực. GeoSpark chỉ mất khoảng một phần tư thời gian của SpatialHadoop. Theo nhóm tác giả, một nguyên nhân quan trọng là GeoSpark giữ được dữ liệu đã chuyển đổi trong bộ nhớ để dùng ở lượt tiếp theo. Trong khi đó, phiên bản SpatialHadoop trong thí nghiệm phải đọc và chuyển đổi lại dữ liệu.
+
+Ngay cả khi cùng sử dụng GeoSpark, nơi lưu dữ liệu cũng ảnh hưởng đến thời gian chạy. Shin, Lee và Kwon \cite{shin2022} lần lượt kết hợp GeoSpark với HDFS, MongoDB và Amazon S3 trên cụm tối đa sáu máy ảo. Các tập thử nghiệm có bốn dạng phân bố và quy mô lớn nhất lên tới một tỷ điểm. Trong phần lớn trường hợp, GeoSpark dùng MongoDB mất nhiều thời gian hơn hai cấu hình còn lại. Tuy vậy, khi quy mô dữ liệu tăng, kết quả của MongoDB được cải thiện so với hai hệ lưu trữ kia.
+
+Trong đồ án, thời gian dựng mạng được đo riêng để tránh gán lợi ích của việc dùng lại dữ liệu cho bản thân thuật toán song song.
+
+\subsubsection{Chi phí xây dựng và sử dụng chỉ mục}
+
+Để xác định một ngôi nhà thuộc phường nào, chương trình có thể lần lượt kiểm tra từng đa giác địa giới. Chỉ mục không gian giúp loại các đa giác chắc chắn không chứa điểm trước khi kiểm tra quan hệ hình học chính xác. Cách thứ hai giảm số lần kiểm tra hình học, nhưng chương trình phải dành thời gian xây dựng chỉ mục trước khi truy vấn.
+
+Limkar và Jha \cite{limkar2019} nghiên cứu cách rút ngắn bước xây dựng chỉ mục trên dữ liệu vị trí máy bay ba chiều từ Flightradar24. Nhóm tác giả chia dữ liệu thành nhiều phần, xây dựng cây chỉ mục trên từng phần rồi ghép các cây lại. Với các biến thể của R-tree được khảo sát, Spark xử lý trong bộ nhớ rút ngắn thời gian tạo chỉ mục, cập nhật và truy vấn phạm vi so với các cấu hình còn lại trong nghiên cứu.
+
+Abuayeid và Alarabi \cite{abuayeid2021} cho thấy tác động của chỉ mục phụ thuộc vào bộ dữ liệu. Trong Bảng~V của bài báo, thời gian truy vấn phạm vi trên GeoSpark tăng từ 1,84 lên 3,6 giây với tập AREALM nhưng giảm từ 1,63 xuống 1,22 giây với tập \texttt{data1}.
+
+Một chỉ mục tốn thời gian xây dựng có thể hữu ích nếu được dùng cho nhiều truy vấn. Vì vậy, phép đo gắn điểm trong đồ án tính cả thời gian xây dựng chỉ mục.
+
+\subsubsection{Phân bố điểm và tải truy vấn}
+
+Giả sử hai tác vụ cùng xử lý một diện tích bằng nhau. Tác vụ thứ nhất xử lý khu dân cư có mật độ công trình cao, còn tác vụ thứ hai phụ trách khu vực có phần lớn diện tích là mặt nước. Khi gán từng công trình vào ô lưới, tác vụ thứ nhất có thể phải kiểm tra nhiều đối tượng hơn hẳn. Nếu bước tiếp theo cần kết quả của cả hai, thời gian chờ sẽ phụ thuộc vào tác vụ hoàn thành sau cùng.
+
+Zeidan và cộng sự \cite{zeidan2018} dùng đường cong Hilbert trong GeoMatch để sắp thứ tự các điểm GPS, từ đó chia tải theo phân bố vị trí. Đồ án thử một cách sắp thứ tự khác là mã Morton. Cả hai đều ánh xạ vị trí hai chiều thành một thứ tự tuyến tính theo các quy tắc khác nhau.
+
+Bên cạnh phân bố dữ liệu, loại truy vấn cũng ảnh hưởng đến cách chia việc. García-García và cộng sự \cite{garcia2023} so sánh hai truy vấn trên các tập điểm trích từ OpenStreetMap bằng Apache Sedona. Hai loại truy vấn có thể được minh họa qua các yêu cầu sau:
+
+\begin{itemize}
+\item Với mỗi ngôi nhà, tìm ba cơ sở gần nhà đó nhất. Đây là phép nối $k$ láng giềng gần nhất (kNNJQ) với $k=3$.
+\item Trong toàn bộ các cặp nhà và cơ sở, tìm ba cặp có khoảng cách nhỏ nhất. Đây là truy vấn $k$ cặp gần nhất (kCPQ) với $k=3$.
+\end{itemize}
+
+Yêu cầu thứ nhất cần kết quả riêng cho từng ngôi nhà. Yêu cầu thứ hai chỉ trả về ba cặp trên toàn bộ dữ liệu. Trong thí nghiệm của nhóm tác giả, KDB-tree cho thời gian tốt nhất với truy vấn thứ nhất nhờ chia tải đều hơn. Với truy vấn thứ hai, Quadtree tạo ra nhiều phân vùng hơn và đạt thời gian thấp nhất, đặc biệt trên các tập dữ liệu lớn \cite{garcia2023}.
+
+Kết quả của hai truy vấn này không đủ để chọn sẵn phương án tốt nhất cho phép nối điểm với đa giác hành chính ở TP.HCM.
+
+\subsubsection{Xử lý vùng biên}
+
+Khi chia bản đồ thành nhiều phần, các đối tượng ở hai phía của đường ranh vẫn có thể liên quan đến nhau. Chẳng hạn, một ngôi nhà nằm sát ranh có thể có lối ra gần nhất ở phân vùng kế bên. Nếu tác vụ chỉ kiểm tra các đoạn đường trong phần bản đồ được giao, chương trình có thể gán ngôi nhà vào một đoạn đường xa hơn.
+
+Zhang và Xu \cite{zhang2023} chia lưới thành các phần nhỏ để ước lượng mật độ hạt nhân (\textit{kernel density estimation}) trên nhiều GPU. Một ô sát ranh vẫn có thể chịu ảnh hưởng của điểm bên ngoài phần đang xử lý. Trong bài toán đi bộ, quan hệ qua biên phát sinh khi đường đến cơ sở đi qua địa bàn khác.
+
+Báo cáo trình bày tỷ lệ theo địa bàn. Kiểm định điểm nóng bằng Getis--Ord $G_i^*$ là một hướng mở rộng sau khi đánh giá ảnh hưởng của các ô chưa xác định.
+
+\subsection{Tính toán song song trên mạng đi bộ}
+\label{sec:ch3-routing}
+
+\subsubsection{Phụ thuộc của khoảng cách vào thời điểm}
+
+Pereira và cộng sự \cite{pereira2021} phát triển gói \texttt{r5r} để tính song song thời gian di chuyển giữa nhiều điểm đi và điểm đến bằng bộ máy định tuyến R$^5$. Trong ví dụ tại Porto Alegre, nhóm tác giả kết hợp mạng đường OpenStreetMap với lịch vận tải công cộng theo chuẩn GTFS. Họ tính thời gian đến bến xe trung tâm từ nhiều nơi và thay đổi giờ khởi hành trong cùng một khoảng thời gian. Kết quả cho thấy ở một số nơi, thời gian đến bến xe thay đổi đáng kể tùy lúc xuất phát, trong khi ở những nơi khác, mức thay đổi nhỏ hơn.
+
+Pandana \cite{pandana} dùng phân cấp co đỉnh (\textit{contraction hierarchies}) và lõi tính toán C++ để tính chỉ số tiếp cận và đường đi ngắn nhất. Đây là một phương pháp đối chứng tiềm năng khi cần thực hiện nhiều truy vấn trên mạng cố định. Trong đồ án, Dijkstra cho phép quan sát trực tiếp vùng duyệt và cách hợp nhất kết quả. Trong phạm vi đồ án, chưa thực hiện so sánh hiệu năng trực tiếp với Pandana.
+
+Với mạng đường cố định, hai thời điểm có cùng tập cơ sở đang mở có thể dùng chung kết quả tìm đường. Khi tập này thay đổi, cơ sở gần nhất còn mở cũng có thể thay đổi. Chương 4 minh họa tình huống đó bằng hai công viên.
+
+\subsubsection{Phân chia công việc tìm đường}
+
+Meyer và Sanders \cite{delta} đề xuất thuật toán $\Delta$-stepping cho bài toán đường đi ngắn nhất một nguồn với trọng số không âm. Thuật toán cho phép song song hóa bên trong một truy vấn một nguồn. Trong đồ án, từng tác vụ vẫn chạy Dijkstra tuần tự, các tác vụ được thực hiện song song trên những tập nguồn hoặc kịch bản độc lập.
+
+Chẳng hạn, trong phạm vi đi bộ 500~m từ cổng một công viên nằm giữa khu dân cư nhiều hẻm, thuật toán Dijkstra có thể phải xét hàng loạt ngã rẽ. Cũng với ngưỡng 500~m, một công viên ven sông chỉ có vài tuyến đường kết nối có thể cần ít lần kiểm tra hơn. Số đoạn đường thuật toán phải xét vì vậy có thể khác nhau ngay cả khi mỗi tác vụ chỉ phụ trách một công viên.
+
+Có hai yếu tố chi phối thời gian khi chia nguồn. Khối lượng xử lý của các nhóm nguồn, đặc biệt là nhóm hoàn thành chậm nhất, ảnh hưởng đến thời gian thực thi. Số đỉnh xuất hiện ở nhiều nhóm làm tăng lượng dữ liệu trả về. Một chiến lược chia đều số nguồn có thể làm tăng cả hai đại lượng.
+
+Bảng~\ref{tab:ch3-systems} tổng hợp các nghiên cứu theo công việc mà từng hệ thống thực hiện. Cột cuối cho biết điều cần lưu ý khi áp dụng kết quả vào bài toán của đề tài.
+
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\small
+\captionof{table}{So sánh các nghiên cứu về xử lý dữ liệu không gian và tính toán hành trình}
+\label{tab:ch3-systems}
+\begingroup\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}XX@{}}
+\toprule
+\textbf{Nghiên cứu} & \textbf{Bài toán và kết quả} & \textbf{Điều cần lưu ý khi áp dụng} \\
+\midrule
+Yu và cộng sự \cite{yu2015geo} & GeoSpark giảm thời gian xử lý lặp nhờ dùng lại dữ liệu trong bộ nhớ. & Cho phép cả hai phiên bản dùng lại các kết quả không đổi theo giờ. \\
+Shin và cộng sự \cite{shin2022} & Hiệu năng của GeoSpark thay đổi theo hệ lưu trữ và quy mô dữ liệu. & Phân biệt thời gian đọc dữ liệu với thời gian thực hiện phép toán. \\
+Limkar và Jha \cite{limkar2019} & Xây dựng song song các cây chỉ mục trên dữ liệu vị trí máy bay. & Tính cả thời gian xây dựng và ghép các cây chỉ mục. \\
+Abuayeid và Alarabi \cite{abuayeid2021} & Truy vấn dùng chỉ mục nhanh hơn ở tập này nhưng chậm hơn ở tập khác. & Kiểm tra lợi ích của chỉ mục ở từng quy mô dữ liệu. \\
+Zeidan và cộng sự \cite{zeidan2018} & GeoMatch chia tải theo phân bố điểm GPS khi ghép điểm vào mạng đường. & Xác định rõ hệ thống nào được dùng làm mốc khi báo cáo hệ số tăng tốc. \\
+García-García và cộng sự \cite{garcia2023} & KDB-tree và Quadtree đạt kết quả tốt nhất ở hai truy vấn khác nhau. & Đánh giá cách phân vùng theo từng phép toán cụ thể. \\
+Zhang và Xu \cite{zhang2023} & Chia raster thành nhiều phần để tính mật độ trên GPU trong giới hạn bộ nhớ. & Xét đủ các vị trí lân cận ở hai phía của ranh giới. \\
+Pereira và cộng sự \cite{pereira2021} & Tính song song thời gian di chuyển cho nhiều nơi xuất phát và nhiều giờ khởi hành. & Xác định khi nào thời gian đi lại thay đổi và khi nào chỉ lịch cơ sở thay đổi. \\
+\bottomrule
+\end{tabularx}\endgroup
+\end{minipage}\par\medskip
+
+\subsection{Khoảng trống nghiên cứu và định hướng của đề tài}
+\label{sec:ch3-gap}
+\begin{table}[htbp]\centering\small
+\caption{Đối chiếu quy mô, môi trường thực thi và phạm vi kết luận}
+\label{tab:gap}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}XXX@{}}
+\toprule
+Nghiên cứu & Dữ liệu và quy mô & Phương pháp và phần cứng & Chỉ số và giới hạn so sánh\\\midrule
+Yu và cộng sự \cite{yu2015geo} & Ba lớp TIGER của Hoa Kỳ, từ 1,5 đến 62~GB. & GeoSpark trên EC2, mỗi máy xử lý có 8 bộ xử lý Xeon và 61~GB RAM. & Thời gian truy vấn hình học. Chi phí này không bao gồm duyệt mạng đi bộ.\\[3pt]
+Zeidan và cộng sự \cite{zeidan2018} & Điểm GPS và đường, bộ lớn đạt 3,78 tỷ quan sát. & GeoMatch trên Spark, các phép đo mở rộng dùng 50--250 lõi. & Thời gian ghép điểm với đường. Mốc so sánh cũng là hệ thống song song.\\[3pt]
+Đồ án & 468.877 ô, 1.887 bản ghi dịch vụ và 1.379.913 đoạn mạng. & Dijkstra chia nhóm nguồn; \mbox{multiprocessing} hoặc Spark cục bộ trên máy 24 nhân. & Thời gian chuẩn bị, truy vấn và trọng số theo địa bàn. Chưa đo trao đổi giữa các máy.\\
+\bottomrule
+\end{tabularx}\end{table}
+
+Các công trình trong Bảng~\ref{tab:gap} đánh giá những phép toán và môi trường thực thi khác nhau. Kết quả về hiệu năng ghép điểm với đường chưa đủ để dự báo chi phí tìm đường trên mạng. Khi phần lớn thời gian dành cho dựng mạng, hệ số tăng tốc của riêng thuật toán tìm đường cũng không phản ánh đầy đủ hiệu quả của toàn bộ quy trình.
+
+Từ phạm vi tài liệu đã khảo sát, đồ án tập trung làm rõ ảnh hưởng của cách phân chia nguồn và phạm vi đo đến hiệu năng phân tích khả năng tiếp cận trên cùng một mạng đi bộ. Các phương án chia nguồn giữ nguyên tiêu chí tiếp cận và được kiểm chứng bằng mảng khoảng cách tại từng đỉnh. Thực nghiệm đo riêng thời gian truy vấn trên mạng có sẵn và thời gian xử lý khi phải đọc lại dữ liệu đầu vào. Thí nghiệm phân vùng cho phép nối tâm ô với địa giới thuộc RQ1 trong kế hoạch luận văn, tách biệt với việc chia nguồn tìm đường.

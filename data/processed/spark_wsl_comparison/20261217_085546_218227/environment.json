@@ -1,0 +1,23 @@
+{
+  "windows_run": "20261217_155146_230539",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "os_release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "libraries": {
+    "pyspark": "3.5.5",
+    "apache-sedona": "1.7.2",
+    "numpy": "2.3.3",
+    "pandas": "2.3.3",
+    "shapely": "2.1.2",
+    "psutil": "7.0.0"
+  },
+  "graph_sha256": {
+    "ptr.npy": "3c9d21c1fe0a9285c9e2d1752afdb45d776ce3ff297e605456381452a2044eca",
+    "dst.npy": "f65db15f961c260b2acf1e17c565a2b67f2495fa0f63e1188f6f2e1375e950c3",
+    "weight.npy": "c03a84dcbc1c58fce2c25989d832e48e77714810df86fce1a80634300f88a6b8",
+    "sites.parquet": "b5bc1d52e886dd74557a469b48f3312b0ff9cdfbc5db576a8f0537efa807f9a1",
+    "park_500.npy": "73802e4e7cf3c8102de2fb90f4680acc99d39c255e24be5b434c59ead0bdcc72",
+    "park_1000.npy": "bb9da66b5e5f5a2a1a9c85b88178adc3a71923c009ce0e0a37d71159d5938ee5",
+    "school_500.npy": "62e92268fb5d396316468272ad21238fb09cf22a11b15dae97f89687341f4f45",
+    "school_1000.npy": "b9e375b1ccff70a0150ab46211229f892f3e3685f00542bbd75c5806152e7868"
+  }
+}

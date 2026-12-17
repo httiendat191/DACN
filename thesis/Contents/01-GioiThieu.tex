@@ -1,0 +1,99 @@
+\section{Giới thiệu}
+\label{sec:introduction}
+\subsection{Bối cảnh nghiên cứu}
+\subsubsection{Phân tích khả năng đi bộ đến dịch vụ}
+Vị trí của các công viên và trường học trên bản đồ mới chỉ phản ánh sự phân bố của dịch vụ trong đô thị. Để xác định người dân phải đi bộ bao xa đến các cơ sở này, cần xét vị trí xuất phát, mạng đường có thể sử dụng và lối vào của từng cơ sở. Chẳng hạn, hai ngôi nhà cách khuôn viên trường một khoảng tương đương có thể có quãng đường đi bộ đến cổng trường rất khác nhau nếu cổng chỉ mở về một phía.
+
+Ở quy mô một khu phố, người khảo sát có thể xem từng tuyến đường và kiểm tra tại chỗ. Khi mở rộng phạm vi ra toàn thành phố, việc khảo sát và tính toán phức tạp hơn do mức độ chi tiết của dữ liệu về lối đi và điểm đến không đồng đều giữa các địa bàn. Mỗi lần cập nhật mạng đường hoặc danh sách dịch vụ cũng đòi hỏi phải xác định lại những khu dân cư có thể đến ít nhất một cơ sở trong quãng đường cho phép. Bài toán quản lý đô thị vì vậy đặt ra đồng thời yêu cầu về chất lượng dữ liệu và chi phí tính toán.
+
+Khả năng tiếp cận (\textit{accessibility}) phụ thuộc vào vị trí các hoạt động, điều kiện đi lại, thời gian và đặc điểm cá nhân \cite{geurs2004}. Trong phạm vi đồ án, đại lượng được khảo sát là quãng đường đi bộ ngắn nhất từ nơi cư trú được mô hình hóa bằng tâm ô dân số đến điểm đại diện của cơ sở dịch vụ. Với mỗi ngưỡng quãng đường, kết quả cho biết tỷ lệ dân số ước tính có thể đến ít nhất một điểm thuộc loại dịch vụ đang xét.
+
+Đồ án lựa chọn công viên và trường tiểu học để khảo sát hai nhu cầu sử dụng dịch vụ trên cùng một mạng đường đi bộ. Đối với công viên, mỗi ô đóng góp vào kết quả theo tổng dân số. Đối với trường tiểu học, trọng số của ô được lấy theo số trẻ 5--9 tuổi ước tính. Do đó, các khu dân cư có quy mô dân số và cơ cấu độ tuổi khác nhau sẽ đóng góp khác nhau vào hai chỉ số tiếp cận của thành phố.
+
+\subsubsection{Địa bàn nghiên cứu}
+Địa giới TP.HCM sau sắp xếp năm 2025 bao gồm TP.HCM, Bình Dương và Bà Rịa -- Vũng Tàu trước đây \cite{resolutionProvince2025}. Đồ án tổng hợp kết quả cho 113 phường, 54 xã và đặc khu Côn Đảo \cite{resolution2025}. Do hành trình đi bộ có thể vượt qua ranh giới hành chính, đồ án tách biệt việc phân chia tác vụ tính toán với việc tổng hợp kết quả theo địa bàn.
+
+Với người dân sống gần ranh phường, một công viên ở phường bên cạnh có thể gần nhà hơn mọi công viên trong phường mình. Việc thống kê số lượng công viên theo địa giới hành chính không phản ánh được mối liên hệ giữa nơi cư trú và nơi sử dụng dịch vụ trong trường hợp này. Trong đồ án, hành trình được tìm trên mạng chung, sau đó kết quả được quy về địa bàn của điểm xuất phát. Nhờ vậy, một cơ sở có thể phục vụ dân cư của nhiều phường, còn trọng số của một ô chỉ được cộng một lần cho mỗi loại dịch vụ.
+
+Hai địa bàn có cùng số trường học vẫn có thể phát sinh khối lượng tính toán khác nhau. Nếu các trường tập trung dọc một trục đường, các lượt tìm đường dễ đi qua cùng một nhóm nút. Nếu trường phân bố rải rác, mỗi lượt có thể phải duyệt một phần mạng riêng. Vì vậy, ngoài số điểm dịch vụ, đồ án còn khảo sát ảnh hưởng của cách nhóm các điểm theo vị trí đến khối lượng công việc của từng tiến trình.
+
+\subsubsection{Chi phí xử lý dữ liệu không gian}
+Để tính một hành trình, trước tiên chương trình cần nối điểm xuất phát và điểm đến vào mạng. Trên một đoạn đường dài, tâm ô có thể nằm sát lề đường nhưng ở xa cả hai nút đầu mút. Nếu chỉ tìm nút gần nhất trong một khoảng giới hạn, chương trình có thể bỏ qua đoạn đường ngay cạnh ô. Trong phép đối chiếu trên 468.877 tâm ô có dân số dương, việc cho phép nối vào phần bên trong đoạn đường giúp gắn thêm 21.141 ô. Con số này phản ánh bước kết nối dữ liệu. Để xác định khả năng tiếp cận dịch vụ của một ô dân số, chương trình còn phải tìm đường và tính chiều dài các đoạn nối.
+
+Khi nhiều ô cùng hướng đến một nhóm dịch vụ, các hành trình có thể đi chung một phần mạng đường. Thay vì tìm lại từng hành trình từ từng ô, có thể khởi phát quá trình tìm đường từ nhiều điểm dịch vụ trên mạng đảo chiều. Cách tổ chức này cho phép chia các điểm dịch vụ thành nhiều nhóm để xử lý đồng thời. Tuy nhiên, hai nhóm ở gần nhau có thể cùng duyệt qua một khu dân cư. Khi đó, thời gian tiết kiệm được nhờ chạy đồng thời phải bù được chi phí duyệt lặp và hợp nhất kết quả.
+
+Khi mạng đã được dựng sẵn, chương trình có thể thực hiện truy vấn mà không lặp lại bước chuẩn bị. Nếu dữ liệu đường thay đổi, chương trình cần xác định lại các nút và chiếu lại các điểm dân cư, dịch vụ lên mạng. Sự khác biệt này là cơ sở để thực hiện hai phép đo riêng trong Chương~\ref{sec:experiments}. Đồ án khảo sát hai phương án thực thi trên một máy: multiprocessing (xử lý song song bằng nhiều tiến trình) và Apache Spark ở chế độ cục bộ \cite{zaharia2012}.
+
+\subsection{Đặt vấn đề nghiên cứu}
+Hình~\ref{fig:intro-distance} minh họa hai điểm ở hai bờ sông. Khoảng cách thẳng giữa chúng có thể rất ngắn trong khi lối đi qua cầu vượt ngưỡng đang xét.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.77, font=\small]
+\fill[blue!14] (3.7,0) rectangle (4.5,3.8);
+\node[rotate=90,blue!60!black] at (4.1,2.45){Sông};
+\foreach \y in {.4,1.5,2.7,3.4}{\draw[gray!50,line width=4pt] (0,\y)--(3.4,\y) (4.8,\y)--(8,\y);}
+\foreach \x in {1,2.7,5.5,7}{\draw[gray!50,line width=4pt] (\x,.4)--(\x,3.4);}
+\draw[gray!50,line width=5pt] (2.7,3.4)--(5.5,3.4);
+\node[above] at (4.1,3.4){Cầu};
+\draw[green!45!black,very thick] (2.7,1.5)--(2.7,3.4)--(5.5,3.4)--(5.5,1.5);
+\draw[red!75!black,thick,dashed] (2.7,1.5)--(5.5,1.5);
+\fill[blue!65!black] (2.7,1.5) circle(3pt) node[below=5pt,black]{Nơi cư trú};
+\fill[green!45!black] (5.5,1.5) circle(3pt) node[below=5pt,black]{Cơ sở dịch vụ};
+\draw[green!45!black,thick] (0,-.35)--(.7,-.35) node[right,black]{Khoảng cách mạng lưới};
+\draw[red!75!black,dashed,thick] (5,-.35)--(5.7,-.35) node[right,black]{Khoảng cách trực tiếp};
+\end{tikzpicture}
+\caption{So sánh khoảng cách trực tiếp và khoảng cách theo mạng lưới (sơ đồ minh họa).}
+\label{fig:intro-distance}
+\end{figure}
+
+Mục 2.3.3 của QCVN 01:2021/BXD quy định bán kính phục vụ 500~m đối với công trình dịch vụ công cộng cấp đơn vị ở và nêu trường hợp đặc thù đến 1.000~m \cite{qcvn21}. Đồ án lấy 500~m làm mốc so sánh chung. Bán kính phục vụ trong quy hoạch và chiều dài đường đi trên mạng là hai đại lượng khác nhau. Mục~\ref{sec:threshold} phân tích thêm phạm vi áp dụng của các mốc trong QCVN 01:2026/BXD \cite{tt46,qcvn26}.
+
+Về tính toán, việc giao cùng số cơ sở cho mỗi tác vụ không bảo đảm chúng hoàn thành cùng lúc. Một nguồn nằm trong khu vực có nhiều ngã rẽ có thể khiến thuật toán phải duyệt nhiều đỉnh hơn một nguồn ở khu vực có ít tuyến đường kết nối. Mặt khác, khi hai nhóm cùng duyệt một khu vực, việc chia nhỏ truy vấn làm tăng số kết quả phải hợp nhất.
+
+\subsection{Mục tiêu nghiên cứu}
+Mục tiêu của Đồ án chuyên ngành (DACN) là xác định khâu nào trong quy trình phân tích tiếp cận đi bộ có thể giảm thời gian thực thi nhờ xử lý song song trên một máy. Bản tuần tự đối chứng (\textit{sequential baseline}) cung cấp khoảng cách và kết quả tổng hợp để kiểm tra tính đúng đắn (\textit{correctness}) của các phương án song song. Các phép đo phân biệt chi phí chuẩn bị mạng, xử lý truy vấn và tổng hợp dân số.
+
+\subsection{Câu hỏi nghiên cứu}
+Bảng~\ref{tab:intro-rq} phân biệt câu hỏi được khảo sát bằng thực nghiệm với câu hỏi mới dừng ở thiết kế.
+\begin{table}[htbp]
+\centering
+\caption{Câu hỏi nghiên cứu và định hướng đánh giá.}
+\label{tab:intro-rq}
+\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.0cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Câu hỏi nghiên cứu} & \textbf{Căn cứ đánh giá} \\
+\midrule
+RQ1 & Phân vùng không gian (\textit{spatial partitioning}) ảnh hưởng thế nào đến thời gian nối tâm ô với đa giác hành chính? & Thuộc luận văn. DACN xác định dữ liệu, phép đối chiếu và chỉ tiêu đo.\\
+\midrule
+RQ2 & Cách chia nguồn và số nhóm ảnh hưởng thế nào đến thời gian tìm đường và số đỉnh trả về trùng nhau? & So sánh bốn cách chia, mỗi cách có 4, 8 và 16 nhóm.\\
+\midrule
+RQ3 & Hệ số tăng tốc thay đổi thế nào khi thay số đơn vị xử lý, ngưỡng đi bộ và phạm vi đo? & Thời gian truy vấn trên mạng có sẵn và thời gian từ đọc đầu vào đến tổng hợp.\\
+\midrule
+RQ4 & Tỷ lệ tiếp cận được và chưa xác định thay đổi thế nào theo địa bàn và ngưỡng khoảng cách? & Trọng số theo nhóm dân số, bản đồ và phân tích độ nhạy.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{Đối tượng và phạm vi nghiên cứu}
+Trong báo cáo, dịch vụ công được hiểu theo chức năng phục vụ cộng đồng. Các thẻ OpenStreetMap (OSM) không đủ để xác nhận hình thức sở hữu, quyền ra vào hay tuyến tuyển sinh. Đồ án chỉ xét công viên và trường tiểu học, dùng tổng dân số cho công viên và nhóm trẻ 5--9 tuổi cho trường học.
+
+Phạm vi tìm đường bao gồm vùng đệm (\textit{buffer zone}) 2~km ngoài ranh thành phố. Dân số được tính theo các tâm ô WorldPop bên trong ranh \cite{worldpop}. Kết quả chính xét khoảng cách. Thử nghiệm theo giờ chỉ sử dụng những lịch OSM có thể diễn giải \cite{osmHours}, không gán lịch mặc định cho các cơ sở còn lại.
+
+\subsection{Phương pháp nghiên cứu}
+
+Đồ án đối chiếu dữ liệu dịch vụ tại bốn phường, xây dựng mạng từ mã nút OSM và dùng Shapely để gắn điểm vào cạnh (\textit{edge snapping}). Apache Sedona đối chiếu khoảng cách hình học trên mẫu. Sau khi tìm đường, chương trình phân loại từng ô rồi mới tổng hợp theo địa bàn. Phân tích độ nhạy (\textit{sensitivity analysis}) thay đổi riêng giới hạn gắn điểm và ngưỡng hành trình.
+
+Hệ số tăng tốc (\textit{speedup}) và hiệu suất song song (\textit{parallel efficiency}) được tính theo từng phạm vi đo. Thời gian chạy trên một máy không cung cấp bằng chứng về hiệu năng trên cụm nhiều máy.
+
+\subsection{Kết quả đạt được và phạm vi giai đoạn tiếp theo}
+Đồ án đạt được ba kết quả chính:
+\begin{enumerate}
+\item Bộ dữ liệu của 168 đơn vị cấp xã liên kết mã ô dân cư, mã địa bàn và mã đối tượng OSM, kèm thông tin về các quyết định hiệu chỉnh danh sách dịch vụ.
+\item Quy trình phân loại ba trạng thái giúp phân biệt những khu vực thiếu tiếp cận theo mô hình với những trường hợp chưa đủ thông tin kết nối để kết luận.
+\item Kết quả thực nghiệm đánh giá riêng hiệu năng của phương pháp phân chia nguồn tìm đường và hiệu quả song song hóa hai bước chuẩn bị dữ liệu tốn nhiều thời gian nhất.
+\end{enumerate}
+Phép so sánh các chiến lược phân vùng cho phép nối không gian (\textit{spatial join}) và việc đánh giá trên cụm máy thuộc phạm vi luận văn.
+
+\subsection{Cấu trúc báo cáo}
+Chương 1 giới thiệu mục tiêu và phạm vi. Chương 2 trình bày cơ sở lý thuyết và Chương 3 đối chiếu các nghiên cứu liên quan. Chương 4 phát biểu bài toán và mô tả dữ liệu. Chương 5 trình bày phương pháp và thiết kế thuật toán. Chương 6, \textit{Thực nghiệm và đánh giá}, phân tích kết quả tiếp cận dịch vụ và hiệu năng tính toán. Chương 7 kết luận theo từng câu hỏi và trình bày kế hoạch luận văn. Phụ lục~\ref{app:source-code} chỉ dẫn cách tra cứu mã nguồn và đối chiếu kết quả.

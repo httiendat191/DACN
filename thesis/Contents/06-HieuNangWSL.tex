@@ -1,0 +1,74 @@
+\subsubsection{Ảnh hưởng của số đơn vị xử lý trên WSL2}
+
+Môi trường WSL2 được cấp 32 luồng logic và khoảng 15,5~GiB bộ nhớ chính. Thí nghiệm mở rộng giữ nguyên mạng và ngưỡng 500~m, lần lượt khảo sát $p\in\{1,2,4,8,16\}$. Chương trình xáo trộn thứ tự các cấu hình song song và các truy vấn theo seed cố định bằng 42. Mỗi cấu hình sử dụng một nhóm nguồn cho mỗi đơn vị xử lý. Do đó, khi tăng $p$, số nhóm cần hợp nhất cũng tăng. Trong từng lượt, chương trình đối chiếu mảng khoảng cách với kết quả tuần tự đã lưu trên cùng mạng.
+
+\begin{table}[htbp]
+\centering
+\caption{Trung vị thời gian tìm đường trên WSL2 ở ngưỡng 500~m, đơn vị giây.}
+\label{tab:c6-scaling}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Công viên}} & \multicolumn{2}{c}{\textbf{Trường tiểu học}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Cấu hình} & Multiprocessing & Spark & Multiprocessing & Spark\\
+\midrule
+Tuần tự & \multicolumn{2}{c}{0,3541} & \multicolumn{2}{c}{0,3220}\\
+\midrule
+$p=1$ & 0,3379 & 0,4356 & 0,3242 & 0,4176\\
+$p=2$ & 0,1887 & 0,3387 & 0,1813 & 0,3044\\
+$p=4$ & 0,1200 & 0,2586 & 0,1081 & 0,2501\\
+$p=8$ & 0,0665 & 0,2302 & 0,0604 & 0,2316\\
+$p=16$ & 0,0483 & 0,2507 & 0,0444 & 0,2505\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{Images/ch06-scaling.pdf}
+\caption{Thời gian tìm đường khi tăng số đơn vị xử lý trên WSL2 ở 500~m. Mỗi điểm biểu diễn trung vị, thanh đứng trải từ giá trị nhỏ nhất đến lớn nhất trong năm lượt đo. Đường nét đứt là mốc tuần tự.}
+\label{fig:c6-scaling}
+\end{figure}
+
+Cần phân biệt bản tuần tự và cấu hình song song sử dụng một đơn vị xử lý ($p=1$) trong Bảng~\ref{tab:c6-scaling}. Bản tuần tự gọi trực tiếp hàm tìm đường, trong khi cấu hình $p=1$ vẫn thực hiện phân phối tác vụ và thu kết quả. Thời gian của hai cách gọi có thể khác nhau ngay cả khi mỗi cách chỉ xử lý một nhóm. Đối với công viên, năm lần chạy tuần tự nằm trong khoảng 0,3373--0,3580 giây, còn một tiến trình con mất 0,3203--0,3673 giây. Do hai khoảng thời gian chồng lấn, chênh lệch nhỏ giữa các trung vị chưa đủ căn cứ để kết luận rằng cấu hình một tiến trình con nhanh hơn bản tuần tự.
+
+Đối với truy vấn công viên, hệ số tăng tốc của 16 tiến trình so với bản tuần tự được tính bằng tỷ số giữa hai trung vị thời gian thực thi: $S_{\mathrm{seq}}(16)\approx 7{,}34$. Để đánh giá khả năng mở rộng mạnh của phương án multiprocessing, sử dụng thời gian của cấu hình một tiến trình con làm mốc. Kết quả là $S_{\mathrm{strong}}(16)\approx 7{,}00$ và $E_{\mathrm{strong}}(16)\approx 43{,}77\%$. Các tỷ số được tính trước khi làm tròn thời gian trong bảng.
+
+Với trường tiểu học, 16 tiến trình cho hệ số tăng tốc 7,25 lần so với bản tuần tự và 7,30 lần so với một tiến trình con, tương ứng hiệu suất mở rộng 45,61\%. Đối với cả hai dịch vụ, thời gian của phương án multiprocessing giảm khi tăng từ 8 lên 16 tiến trình, nhưng mức giảm chưa đạt 50\%. Chi phí giao việc, xử lý các vùng duyệt chồng lấn và hợp nhất vẫn tồn tại khi chia nhỏ bài toán.
+
+Với công viên, khi tăng từ 8 lên 16 tiến trình, tỷ số thời gian chỉ đạt $0{,}0665/0{,}0483\approx1{,}38$. Với 16 đơn vị xử lý, khoảng dao động thời gian quan sát được là 0,0437--0,0571 giây với multiprocessing và 0,2434--0,2658 giây với Spark. Số nhóm nguồn tăng cùng với số tiến trình. Vì vậy, hiệu suất đo được phản ánh cả chi phí duyệt trùng, hợp nhất và lập lịch. Bộ xử lý sử dụng hai loại nhân với đặc tính hiệu năng khác nhau, nên thời gian thực thi giữa các tác vụ có thể không đồng đều. Thí nghiệm không cố định tiến trình vào từng nhân và không ghi loại nhân thực thi từng tác vụ. Do đó, ảnh hưởng của loại nhân đến mức suy giảm hiệu suất mới là giả thuyết, chưa được kiểm chứng trong thực nghiệm.
+
+Theo Hình~\ref{fig:c6-scaling}, Spark đạt trung vị thời gian thấp nhất trong các cấu hình được khảo sát khi sử dụng tám luồng. Hệ số tăng tốc so với bản tuần tự là 1,54 lần với công viên và 1,39 lần với trường. Khi tăng lên 16 luồng, trung vị tăng trở lại ở cả hai truy vấn. Riêng với trường, khoảng thời gian quan sát được ở 8 và 16 luồng còn chồng lấn. Năm lượt đo mỗi cấu hình chỉ cho phép mô tả xu hướng trên máy thử nghiệm.
+
+Với 16 đơn vị xử lý, trung vị thời gian truy vấn công viên bằng Spark cao gấp khoảng 5,19 lần phương án multiprocessing. Trong phạm vi thực nghiệm trên máy này, multiprocessing phù hợp hơn để giảm thời gian phản hồi của truy vấn. Spark được giữ để khảo sát cơ chế phân phối tác vụ. Khả năng triển khai trên cụm máy chưa chứng minh được lợi ích về hiệu năng khi chuyển sang môi trường nhiều máy.
+
+\subsubsection{Ảnh hưởng của ngưỡng hành trình đến hệ số tăng tốc}
+
+Thí nghiệm tiếp theo giữ $p=4$ và thay đổi ngưỡng từ 100 đến 1.000~m. Bảng~\ref{tab:c6-crossing} sử dụng hệ số $S_{\mathrm{seq}}(4)$ để so sánh hiệu năng giữa các truy vấn có thời gian tuần tự khác nhau. Hệ số lớn hơn 1 cho biết trung vị thời gian của phương án song song thấp hơn bản tuần tự.
+
+\begin{table}[htbp]
+\centering
+\caption{Hệ số tăng tốc so với tuần tự trên WSL2 với bốn đơn vị xử lý, đơn vị lần.}
+\label{tab:c6-crossing}
+\begin{tabular}{@{}r r r r r@{}}
+\toprule
+&\multicolumn{2}{c}{\textbf{Công viên}} & \multicolumn{2}{c}{\textbf{Trường tiểu học}}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Ngưỡng (m)} & Multiprocessing & Spark & Multiprocessing & Spark\\
+\midrule
+100 & 3,17 & 0,30 & 1,87 & 0,11\\
+200 & 3,09 & 0,60 & 2,47 & 0,30\\
+300 & 2,96 & 0,88 & 2,54 & 0,64\\
+400 & 2,97 & 1,34 & 2,78 & 0,99\\
+500 & 2,95 & 1,37 & 2,98 & 1,29\\
+800 & 2,81 & 1,69 & 3,75 & 2,14\\
+1.000 & 2,72 & 2,01 & 3,68 & 2,35\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Multiprocessing có trung vị thời gian thấp hơn bản tuần tự ở cả bảy ngưỡng đối với hai loại dịch vụ. Với Spark, ngưỡng đầu tiên quan sát được tỷ số lớn hơn 1 là 400~m đối với công viên và 500~m đối với trường. Cụ thể, ở 400~m, truy vấn trường mất 0,2100 giây trên Spark và 0,2086 giây ở bản tuần tự. Chênh lệch chỉ khoảng 1,4 mili giây, trong khi thời gian Spark dao động từ 0,1983 đến 0,2245 giây. Kết quả ở mốc này chưa cho thấy lợi ích rõ ràng của Spark.
+
+Khi ngưỡng lớn hơn, số đỉnh cần xét tăng và phần thời gian dành cho tìm đường có thể đủ lớn để bù chi phí điều phối. Tuy nhiên, hai dịch vụ có phân bố nguồn khác nhau và không mở rộng vùng duyệt với cùng tốc độ. Các mốc 400 và 500~m chỉ là những ngưỡng đầu tiên có hệ số tăng tốc lớn hơn 1 trong dãy khảo sát. Việc xác định khoảng chuyển tiếp chính xác hơn cần các phép đo tại những ngưỡng trung gian và trên mạng có quy mô khác.
+
+Trong toàn bộ đợt đo mở rộng, chương trình thực hiện 58 tổ hợp khác nhau. Hai dịch vụ ở 500~m tạo ra 22 tổ hợp gồm bản tuần tự và hai cách thực thi song song ở năm mức tài nguyên. Sáu ngưỡng còn lại bổ sung 36 tổ hợp khi so sánh bản tuần tự với hai phương án ở bốn đơn vị xử lý. Với hai lượt làm nóng và năm lượt đo cho mỗi tổ hợp, cả 406 lượt đều khớp với mảng khoảng cách đối chứng trong dung sai đã đặt.

@@ -1,0 +1,87 @@
+\section{Đối chứng trên Windows và so sánh môi trường}
+\label{app:windows}
+Các kết quả sau thuộc hai đợt đo trước phép đo mở rộng trên WSL2. Các đợt đo sử dụng cùng một máy và mạng đường, nhưng khác nhau về cách đóng gói kết quả và số nhóm nguồn. Mỗi trung vị được tính trên năm lượt sau khi làm nóng.
+\begin{table}[htbp]
+\centering
+\caption{Thiết kế các đợt đo trên cùng bộ dữ liệu.}
+\label{tab:c6-protocol}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{.33\linewidth}@{}}
+\toprule
+\textbf{Đợt đo} & \textbf{Cấu hình song song} & \textbf{Phạm vi khảo sát}\\
+\midrule
+Đối chứng trên Windows & Bốn đơn vị xử lý, tám nhóm nguồn, chỉ số đỉnh 64 bit. Một lượt làm nóng. & Bốn ngưỡng từ 300 đến 1.000~m cho hai dịch vụ.\\[3pt]
+So sánh Windows và WSL2 & Bốn đơn vị xử lý. Thử cả cách trả chỉ số đỉnh 32 bit với bốn nhóm nguồn. Hai lượt làm nóng. & Truy vấn riêng ở 500 và 1.000~m, truy vấn gộp và các phép đo bổ sung.\\[3pt]
+Mở rộng trên WSL2 & Một nhóm nguồn cho mỗi đơn vị xử lý, chỉ số đỉnh 32 bit. Hai lượt làm nóng. & Thay đổi $p$ ở 500~m, sau đó đối chiếu bảy ngưỡng với $p=4$.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ở đợt đầu, mỗi cặp chỉ số đỉnh và khoảng cách chiếm $8+8=16$~byte dữ liệu số. Mạng có dưới hai triệu đỉnh, do đó chỉ số nguyên 32 bit đủ để định danh toàn bộ các đỉnh. Cách thực thi ở Chương~\ref{sec:routing} dùng $4+8=12$~byte cho mỗi cặp và vẫn lưu khoảng cách bằng số thực 64 bit. Mức giảm 25\% chỉ áp dụng cho phần dữ liệu số của một cặp. Tổng lượng truyền còn phụ thuộc vào số bản ghi trùng và cách hệ thống đóng gói dữ liệu.
+
+\subsection{Đối chứng trên Windows}
+
+\begin{table}[htbp]
+\centering
+\caption{Thời gian tìm đường trên Windows với tám nhóm nguồn ở hai bản song song. Ba cột thời gian tính bằng giây.}
+\label{tab:c6-win}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Dịch vụ} & \textbf{Ngưỡng (m)} & \textbf{Số đỉnh đạt} & \textbf{Tuần tự} & \textbf{Multiprocessing} & \textbf{Spark}\\
+\midrule
+Công viên & 300 & 85.145 & 0,1202 & 0,0572 & 3,6319\\
+& 500 & 167.708 & 0,2420 & 0,1138 & 3,8240\\
+& 800 & 292.505 & 0,4353 & 0,2156 & 3,7825\\
+& 1.000 & 363.345 & 0,5395 & 0,2687 & 3,7818\\
+\midrule
+Trường tiểu học & 300 & 55.867 & 0,0808 & 0,0361 & 3,6324\\
+& 500 & 152.853 & 0,2193 & 0,0908 & 3,7090\\
+& 800 & 318.316 & 0,4795 & 0,1880 & 3,7128\\
+& 1.000 & 416.468 & 0,6273 & 0,2627 & 3,7383\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong Bảng~\ref{tab:c6-win}, số đỉnh đạt là số đỉnh mạng có khoảng cách hữu hạn sau khi tìm đường có giới hạn. Một đỉnh có thể phục vụ nhiều ô hoặc không gắn với ô nào. Đại lượng này mô tả vùng mạng được tìm thấy, khác với số người tiếp cận được ở Bảng~\ref{tab:c6-city}.
+
+Ở 500~m, multiprocessing rút ngắn thời gian tìm đường đến công viên từ 0,2420 xuống 0,1138 giây, tương ứng hệ số tăng tốc 2,13 lần. Với trường tiểu học, tỷ số này là 2,42 lần. Khi tăng ngưỡng lên 1.000~m, số đỉnh đạt của trường vượt số đỉnh đạt của công viên dù tập nguồn trường nhỏ hơn. Do đó, chỉ dựa vào số nguồn để ước lượng công việc có thể dẫn đến phân chia tải không đều.
+
+Chia nguồn còn làm phát sinh các bản ghi trùng. Ở 500~m, tám nhóm công viên trả về tổng cộng 174.345 cặp cho 167.708 đỉnh phân biệt. Số cặp trùng lặp phát sinh là 6.637, tương đương 3,96\% số đỉnh phân biệt. Ở 1.000~m, tỷ lệ này tăng lên 13,05\%. Khi ngưỡng lớn hơn, nhiều nhóm có thể đi tới cùng một đỉnh. Số cặp dư phản ánh lượng dữ liệu bổ sung cần hợp nhất, nhưng chưa đo trực tiếp số lần duyệt trùng mỗi cung.
+
+Trung vị thời gian thực thi Spark dao động từ 3,63 đến 3,82 giây trong tám truy vấn. Ngay cả truy vấn trường học ở 300~m, vốn chỉ cần khoảng 0,08 giây ở bản tuần tự, cũng mất hơn 3,6 giây trên Spark. Các giá trị trên không bao gồm thời gian khởi tạo phiên Spark. Để tìm hiểu phần thời gian còn lại, đợt đo kế tiếp bổ sung các tác vụ không tìm đường và theo dõi việc sử dụng lại tiến trình Python.
+
+Chi phí chuẩn bị mạng cũng cần được xét khi đánh giá lợi ích của song song hóa truy vấn. Lần dựng mạng và nối điểm trên Windows mất 17,88 giây. Khởi tạo phiên Spark trong đợt này mất 4,87 giây. Đây là các quan sát đơn lẻ. Nếu chỉ thực hiện một truy vấn công viên ở 500~m, phần thời gian tiết kiệm được nhờ multiprocessing ở bước tìm đường chỉ khoảng 0,13 giây. Khả năng tái sử dụng mạng vì vậy có ý nghĩa lớn khi phải trả lời nhiều truy vấn trên cùng dữ liệu.
+\subsection{So sánh chi phí thực thi trên Windows và WSL2}
+
+Ở đợt đo thứ hai, chương trình sao chép các mảng mạng và khoảng cách đối chứng sang hệ thống tệp của Linux. Cả hai môi trường thực hiện cùng danh sách truy vấn. Trong mỗi môi trường, chương trình chạy thêm các tác vụ chỉ nhận việc, mở mạng hoặc đếm số đỉnh đạt mà không trả về mảng khoảng cách. Các phép đo này giúp phân biệt chi phí tổ chức tác vụ với chi phí tìm đường.
+
+\begin{table}[htbp]
+\centering
+\caption{Trung vị thời gian trong đợt so sánh hai môi trường, đơn vị giây. Mỗi bản song song sử dụng bốn nhóm nguồn.}
+\label{tab:c6-platform}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Truy vấn} & \textbf{Môi trường} & \textbf{Tuần tự} & \textbf{Multiprocessing} & \textbf{Spark}\\
+\midrule
+Công viên, 500~m & Windows & 0,3661 & 0,1403 & 1,9842\\
+& WSL2 & 0,3359 & 0,1203 & 0,2252\\
+Trường tiểu học, 500~m & Windows & 0,3465 & 0,1236 & 1,9775\\
+& WSL2 & 0,3047 & 0,1100 & 0,2412\\
+\midrule
+Công viên, 1.000~m & Windows & 0,9482 & 0,3083 & 2,1252\\
+& WSL2 & 0,7439 & 0,2811 & 0,3528\\
+Trường tiểu học, 1.000~m & Windows & 0,9719 & 0,2862 & 2,1108\\
+& WSL2 & 0,8780 & 0,2522 & 0,3280\\
+\midrule
+Hai dịch vụ, 1.000~m & Windows & 1,8055 & 0,5440 & 2,4012\\
+& WSL2 & 1,6141 & 0,4893 & 0,5718\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hai dòng cuối của Bảng~\ref{tab:c6-platform} trình bày kết quả của truy vấn gộp, trả về hai mảng khoảng cách riêng cho công viên và trường tiểu học. Mỗi dịch vụ nhận hai nhóm nguồn trong bản song song. Chương trình tìm đường tới 1.000~m rồi giữ các khoảng cách không vượt 500~m để kiểm tra lại kết quả ở ngưỡng nhỏ hơn. Phép cắt này cho cùng kết quả với truy vấn riêng ở 500~m vì mọi đường đi ngắn nhất trong ngưỡng nhỏ đều đã được xét khi tìm đường tới 1.000~m. Bước kiểm tra được thực hiện sau khi dừng đồng hồ.
+
+Với truy vấn gộp trên WSL2, Spark cần 0,5718 giây so với 1,6141 giây của bản tuần tự, tương ứng hệ số tăng tốc 2,82 lần. Trên Windows, Spark cần 2,4012 giây, lâu hơn bản tuần tự trong cùng đợt. Thời gian tuần tự giữa hai đợt đo trên Windows cũng có sự chênh lệch. Vì vậy, khi tính hệ số tăng tốc, đề tài luôn lấy thời gian đối chứng trong cùng đợt, cùng môi trường và cùng truy vấn.
+
+Để xem xét sự chênh lệch giữa hai môi trường, đề tài chạy thêm ba lượt cho mỗi cấu hình tác vụ Spark rỗng. Tác vụ rỗng chỉ nhận nhóm nguồn và trả thông tin theo dõi, không mở mạng hoặc thực hiện tìm đường. Với bốn tác vụ, trung vị trên Windows là 1,806 giây, trên WSL2 là 0,087 giây. Khi tăng lên tám tác vụ, hai số đo lần lượt là 3,638 và 0,150 giây. Như vậy, chi phí tổ chức tác vụ trên Windows đã chiếm phần lớn thời gian quan sát được dù không duyệt bất kỳ cung nào.
+
+Ở biến thể Spark bốn nhóm dùng cho truy vấn riêng, chương trình ghi nhận 112 lần truy cập mạng trong mỗi môi trường, tính cả các lượt làm nóng. Trên WSL2 có 60 lần tác vụ tìm thấy mạng đã mở trong bộ nhớ đệm của tiến trình Python. Trên Windows không có lần nào như vậy. Kết quả phản ánh sự khác biệt về khả năng tái sử dụng dữ liệu đã mở. Tuy nhiên, hai môi trường còn khác nhau về hệ thống tệp và cách quản lý tiến trình. Các phép đo trên chưa tách riêng được phần đóng góp của từng yếu tố.

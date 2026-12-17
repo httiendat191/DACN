@@ -1,0 +1,301 @@
+\section{Phương pháp và thiết kế thuật toán}
+\label{sec:routing}
+\begingroup
+\renewcommand{\algorithmcfname}{Thuật toán}
+\renewcommand{\thealgocf}{\thesection.\arabic{algocf}}
+\setcounter{algocf}{0}
+\DontPrintSemicolon
+\SetKwInput{InData}{Đầu vào}
+\SetKwInput{OutData}{Đầu ra}
+\SetKwFor{Each}{for each}{do}{end}
+\SetKwFor{Loop}{while}{do}{end}
+\SetKwFor{ParFor}{parallel for}{do}{sync}
+\SetKwIF{Test}{ElseIf}{Else}{if}{then}{else if}{else}{end}
+\SetKw{Give}{return}
+\tikzset{routebox/.style={draw=black!70,fill=black!3,minimum height=8mm,align=center,inner sep=4pt},
+routeflow/.style={->,>=stealth,semithick}}
+
+\subsection{Từ bài toán tiếp cận đến bài toán tìm đường}
+
+Việc chia mạng đường theo ranh giới hành chính có thể làm mất các hành trình hợp lệ đi qua địa bàn khác. Bên cạnh đó, số điểm dân cư giữa địa bàn có nhiều ô dân số nhất và ít ô dân số nhất chênh lệch gần 95 lần. Nếu phân chia công việc theo số đơn vị hành chính, khối lượng xử lý của các tiến trình có thể mất cân bằng đáng kể.
+
+Đề tài sử dụng một mạng đi bộ chung cho vùng nghiên cứu và vùng đệm 2~km đã xác định ở Chương~\ref{sec:ch4-data}. Các tác vụ tìm đường được phân chia theo nhóm cơ sở dịch vụ. Mã địa bàn $z(i)$ của điểm dân cư $i$ được dùng ở bước tổng hợp sau khi xác định khả năng tiếp cận. Nhờ đó, mỗi tác vụ có thể tìm đường qua ranh hành chính trong phạm vi mạng đã thu thập.
+
+Phiên bản được triển khai thực hiện truy vấn riêng cho công viên và trường tiểu học. Đối với mỗi nhóm, câu hỏi cần trả lời là những người được đại diện bởi một tâm ô có thể đi bộ đến ít nhất một cơ sở trong giới hạn quãng đường khảo sát hay không. Thuật toán nhận một tập nguồn là các điểm dịch vụ. Phép đo chính dùng toàn bộ điểm nối được của từng nhóm. Trong thử nghiệm theo giờ ở Mục~\ref{sec:pilot}, chương trình lọc tập nguồn theo lịch trước khi tìm đường. Nếu tập nguồn rỗng, không ô nào được tính vào tổng trọng số dân số tiếp cận được trong mẫu. Khi cố định dịch vụ và thời điểm, ký hiệu $R=d(c,t)$ là ngưỡng khảo sát, với giá trị chính bằng 500~m. Mốc này là tham số của thí nghiệm. Kết quả theo khoảng cách chưa phản ánh điều kiện tuyển sinh hoặc quyền sử dụng dịch vụ tại một thời điểm cụ thể.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\node[routebox] (road) at (-3,0) {Đọc mã nút OSM (11,005~s)};
+\node[routebox] (pop) at (3,0) {Tâm ô và điểm dịch vụ};
+\node[routebox] (graph) at (-3,-1.3) {Dựng mạng (1,111~s)};
+\node[routebox] (snap) at (3,-1.3) {Chiếu điểm lên cạnh (4,120~s)};
+\node[routebox,minimum width=10cm] (csr) at (0,-2.6) {Tách cạnh và lưu mạng dưới dạng CSR (0,264~s)};
+\node[routebox,text width=4.8cm] (seq) at (-3,-4.4) {\textbf{Tuần tự}\\Dijkstra đa nguồn\\hai dịch vụ (0,402~s)};
+\node[routebox,text width=4.8cm] (par) at (3,-4.4) {\textbf{Song song}\\Dijkstra theo nhóm nguồn\\và hợp nhất khoảng cách};
+\node[routebox,minimum width=10cm] (end) at (0,-6.2) {Cộng đoạn nối từ tâm ô vào khoảng cách trên mạng};
+\node[routebox] (sum) at (0,-7.5) {Phân loại và tổng hợp theo địa bàn (0,457~s)};
+\foreach \a/\b in {road/graph,pop/snap,graph/snap,end/sum}
+\draw[routeflow] (\a)--(\b);
+\draw[routeflow] (snap)--(snap|-csr.north);
+\foreach \a in {seq,par}{
+\draw[routeflow] (\a|-csr.south)--(\a);
+\draw[routeflow] (\a)--(\a|-end.north);}
+\end{tikzpicture}
+\caption[Quy trình từ dữ liệu đường đến bảng theo địa bàn]{Quy trình và trung vị từng bước của bản tuần tự trên Windows ở 500~m, sau khi đọc các lớp đầu vào (0,838~s). Hai nhánh tìm đường là hai phương án thay thế.}
+\label{fig:routing-flow}
+\end{figure}
+
+Như Hình~\ref{fig:routing-flow} minh họa, hai phiên bản tuần tự và song song thực hiện cùng một phép tính. Đầu ra của hai phiên bản được đối chiếu trước khi tổng hợp dân số.
+
+\subsection{Xây dựng mạng đi bộ}
+
+\subsubsection{Xác định đỉnh và cạnh từ OpenStreetMap}
+
+Mỗi đối tượng đường đã qua bước lọc ở Chương~\ref{sec:ch4-data} được tra lại trong tệp OSM PBF bằng mã tuyến. Chương trình đọc dãy mã nút theo thứ tự của tuyến, đối chiếu số nút với số tọa độ trong hình học đường và kiểm tra tính nhất quán của tọa độ khi một mã nút xuất hiện nhiều lần. Nếu thiếu tuyến hoặc số nút không khớp, chương trình dừng bước dựng mạng để tránh tạo kết nối sai.
+
+Bản tuần tự đọc lần lượt các khối trong tệp nhị phân OSM (\textit{Protocolbuffer Binary Format}, PBF). Trong phương án đọc PBF song song, tiến trình chính đọc tiêu đề để xác định ranh giới của từng khối dữ liệu. Bốn tiến trình nhận các dải khối nguyên vẹn, giải nén và trả về các dãy nút thuộc tập mã đường đã lọc. Chương trình ghép theo thứ tự dải rồi dùng cùng thủ tục dựng mạng như bản tuần tự. Việc chia tại ranh giới khối bảo đảm mỗi tiến trình nhận các khối nén nguyên vẹn.
+
+Mỗi mã nút OSM được ánh xạ tới một chỉ số nguyên liên tục. Hai tuyến có chung mã nút được kết nối tại đỉnh tương ứng. Hai đoạn cắt nhau trên bản đồ không tự tạo ra giao lộ. Quy tắc này đặc biệt quan trọng ở nơi có cầu vượt hoặc đường hầm. Các nút có mã OSM khác nhau được giữ riêng, kể cả khi trùng tọa độ. Phương pháp này bảo toàn quan hệ kết nối được ghi nhận trong OSM, nhưng vẫn phụ thuộc vào chất lượng dữ liệu nguồn.
+
+Mỗi cặp nút liên tiếp khác nhau tạo một đoạn thẳng. Các đoạn trùng cặp đầu mút được gộp vì mô hình hiện tại chỉ sử dụng độ dài và cho phép đi hai chiều. Độ dài được tính bằng khoảng cách Euclid trên hệ tọa độ phẳng WGS 84 / UTM 48N (EPSG:32648), đơn vị mét. Với tập đường đã lọc, thuộc tính \texttt{oneway:foot} chỉ nhận giá trị \texttt{no} hoặc thiếu. Đề tài giả định có thể đi bộ theo hai chiều trên các đoạn này. Nếu xuất hiện giá trị khác, chương trình dừng để kiểm tra quy tắc hướng đi trước khi dựng lại mạng.
+
+\subsubsection{Biểu diễn đồ thị và xử lý các thành phần rời nhau}
+
+Đồ thị $G=(V,E,w)$ được lưu dưới dạng hàng thưa nén (CSR). Ba mảng \texttt{ptr}, \texttt{dst} và \texttt{weight} lần lượt xác định vị trí bắt đầu danh sách kề, đỉnh đích và độ dài cung. Các cung đi ra từ đỉnh $v$ nằm trong khoảng chỉ số từ \texttt{ptr[v]} đến trước \texttt{ptr[v+1]}. Chỉ số nguyên giúp các tác vụ dùng chung quy ước nhận diện đỉnh khi hợp nhất kết quả.
+
+Đồ án giữ lại toàn bộ các thành phần liên thông của đồ thị. Một thành phần liên thông nhỏ vẫn có thể chứa điểm dân cư và điểm dịch vụ. Loại mạng này chỉ vì nó nằm ngoài thành phần lớn nhất sẽ làm mất những chuyến đi hợp lệ. Ngược lại, việc tự nối hai đầu đường ở gần nhau có thể tạo lối đi xuyên qua vật cản. Các vị trí nghi ngờ được lưu để rà soát riêng.
+
+\subsection{Kết nối dân cư và dịch vụ vào cạnh đường}
+
+\subsubsection{Lựa chọn vị trí nối}
+
+Tâm ô dân số và điểm đại diện dịch vụ thường nằm lệch mạng đường. Khi một đoạn dài chỉ có nút ở hai đầu, điểm ở gần giữa đoạn có thể cách cả hai nút hơn 100~m. Việc gắn điểm vào đỉnh gần nhất trong trường hợp này khiến kết quả phụ thuộc vào mật độ đỉnh trên mạng đường. Đồ án sử dụng phép chiếu điểm lên cạnh gần nhất (\textit{edge snapping}) cho cả hai đầu hành trình và giữ phương pháp gắn điểm vào đỉnh gần nhất (\textit{node snapping}) làm đối chứng.
+
+Gọi $P$ là điểm cần nối và $A$, $B$ là hai đầu của đoạn đường có độ dài dương. Hình chiếu $Q$ trên đoạn $AB$ được xác định theo công thức:
+
+\begin{equation}
+\label{eq:projection}
+\lambda=\min\left\{1,\max\left\{0,
+\frac{(P-A)\cdot(B-A)}{\lVert B-A\rVert^2}\right\}\right\},
+\qquad Q=A+\lambda(B-A),\qquad a=\lVert P-Q\rVert .
+\end{equation}
+
+Giới hạn $\lambda$ trong $[0,1]$ bảo đảm $Q$ nằm trên đoạn $AB$. Chương trình sử dụng chỉ mục không gian STRtree để tìm cạnh gần nhất trong giới hạn 100~m. Khi nhiều cạnh cùng gần nhất, chương trình chọn cạnh có chỉ số nhỏ nhất trong danh sách đã sắp theo cặp mã nút. Quy tắc này bảo đảm tính tái lập của quá trình gắn điểm, nhưng không loại trừ khả năng chọn nhầm tầng đường tại vị trí giao cắt khác mức. Điểm không tìm được cạnh phù hợp được đánh dấu chưa nối.
+
+Giới hạn nối 100~m khác với ngưỡng hành trình $R$. Giới hạn gắn điểm xác định một điểm có được nối vào mạng hay không. Ngưỡng hành trình áp dụng cho tổng quãng đường, bao gồm các đoạn nối ở hai đầu. Mục~\ref{sec:snap-sensitivity} so sánh mốc 100~m với 50 và 200~m khi gắn vào cạnh.
+
+\subsubsection{Tách cạnh tại các vị trí chiếu}
+
+Nếu hình chiếu trùng đầu mút, chương trình dùng lại đỉnh có sẵn. Với các hình chiếu nằm trong lòng cạnh, chương trình sắp xếp chúng theo khoảng cách dọc cạnh kể từ $A$. Giả sử các vị trí lần lượt có độ dài tích lũy $0=s_0\le s_1\le\cdots\le s_k\le s_{k+1}=L$. Cạnh ban đầu có chiều dài $L$ được thay bằng chuỗi đoạn có độ dài $s_{j+1}-s_j$. Mỗi đoạn được biểu diễn bằng hai cung ngược chiều. Nếu hai điểm chiếu trùng nhau, đoạn giữa chúng có trọng số bằng 0.
+
+Phương án chiếu điểm song song bằng nhiều luồng sử dụng chung một chỉ mục STRtree ở chế độ chỉ đọc. Bốn luồng nhận 32 phần của dãy điểm. Kết quả được ghép theo thứ tự đầu vào trước khi chèn nút, nên mã nút không phụ thuộc vào thứ tự hoàn thành của các luồng.
+\begin{algorithm}[htbp]\small
+\InData{Các đoạn có thứ tự cố định, dãy điểm và giới hạn nối $L$.}
+\OutData{Nút nối và chi phí của từng điểm, mạng sau tách cạnh.}
+Lập chỉ mục trên các đoạn đường\;
+\Each{điểm $P$}{
+Tìm tập đoạn gần nhất cách $P$ không quá $L$\;
+\Test{tập rỗng}{Ghi nhận điểm chưa nối\;}
+\Else{Chọn đoạn có chỉ số nhỏ nhất trong tập, lưu khoảng cách từ $P$ tới đoạn và vị trí chiếu dọc đoạn\;}
+}
+Sắp các hình chiếu theo đoạn và vị trí trên đoạn, dùng lại nút ở đầu mút\;
+Tách đoạn tại các vị trí bên trong rồi tạo các cung theo hai chiều\;
+\caption{Gắn điểm vào mạng đi bộ hai chiều}
+\end{algorithm}
+
+Tổng chiều dài các đoạn mới bằng chiều dài cạnh ban đầu vì
+\[
+\sum_{j=0}^{k}(s_{j+1}-s_j)=s_{k+1}-s_0=L.
+\]
+Do đó, việc tách cạnh giữ nguyên độ dài hành trình giữa hai đầu mút. Hai điểm có hình chiếu trên cùng một cạnh có thể đi trực tiếp giữa hai vị trí chiếu như trong Hình~\ref{fig:edge-connect}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\draw[thick] (0,0)--(11,0);
+\draw[line width=1.6pt] (2.75,0)--(7.15,0) node[midway,below=5mm] {400~m};
+\foreach \x/\id in {0/A,2.75/Q_1,7.15/Q_2,11/B}
+\fill (\x,0) circle (2.1pt) node[below=2pt] {$\id$};
+\foreach \x/\y/\name/\gap in {2.75/0.85/Tâm ô $i$/10,7.15/1.65/Điểm dịch vụ $b$/90}{
+\draw[dashed] (\x,0)--(\x,\y) node[midway,right] {\gap~m};
+\fill (\x,\y) circle (2pt) node[above=2pt] {\name};}
+\end{tikzpicture}
+\caption{Hai điểm cùng chiếu lên cạnh $AB$ (hình minh họa không theo tỷ lệ)}
+\label{fig:edge-connect}
+\end{figure}
+
+Trong ví dụ này, cạnh $AB$ dài 1.000~m. Hai điểm chiếu cách $A$ lần lượt 250~m và 650~m. Với hai đoạn nối dài 10~m và 90~m, hành trình dài $10+(650-250)+90=500$~m. Điểm dân cư đáp ứng đúng ngưỡng hành trình 500~m. Nếu buộc người đi bộ vòng qua $A$ hoặc $B$, thuật toán sẽ loại nhầm hành trình này.
+
+\subsubsection{Giới hạn của điểm đại diện}
+
+Mô hình ở Chương~\ref{sec:ch4-data} cho phép một cơ sở $f$ có nhiều lối vào thuộc $B_f$. Trong dữ liệu hiện tại, danh sách dịch vụ chưa cung cấp vị trí cổng đã xác minh. Vì vậy, chương trình sử dụng một điểm đại diện cho mỗi bản ghi như một lối vào giả định. Đoạn nối thẳng, dù ngắn, vẫn có thể cắt qua hàng rào hoặc kênh. Nhãn tiếp cận trong chương này phụ thuộc vào giả định đó. Khi có dữ liệu cổng hợp lệ, mỗi cổng có thể được đưa vào tập nguồn với chi phí nối riêng.
+
+\subsection{Thuật toán tuần tự}
+
+\subsubsection{Chuyển bài toán về tìm khoảng cách nhỏ nhất}
+
+Với mỗi loại dịch vụ $c$, gọi $B_c^+$ là tập điểm dịch vụ nối được vào mạng. Đối với đỉnh $u$, khoảng cách ngắn nhất đến dịch vụ được định nghĩa bởi
+
+\begin{equation}
+\label{eq:nearest-service}
+h_c(u)=\min_{b\in B_c^+}\bigl\{\delta_G(u,v_b)+a_b\bigr\},
+\qquad D_{ic}=\min_{b\in B_c^+}D(i,b)=a_i+h_c(u_i).
+\end{equation}
+
+Nếu tập nguồn rỗng, giá trị cực tiểu được quy ước bằng vô cùng. Chỉ cần một khoảng cách nhỏ nhất cho mỗi đỉnh vì tiêu chí tiếp cận là có ít nhất một lựa chọn phù hợp. Mảng khoảng cách không lưu mọi cặp điểm dân cư và cơ sở, cũng không cho biết số cơ sở có thể tiếp cận.
+
+Để tìm từ phía dịch vụ nhưng vẫn đo hành trình từ nơi ở, có thể chạy Dijkstra trên đồ thị đảo chiều. Mỗi đường từ $u$ đến $v_b$ trong $G$ tương ứng với một đường cùng độ dài từ $v_b$ đến $u$ trên mạng đảo. Trong phiên bản triển khai với mạng hai chiều, đồ thị gốc và đồ thị đảo chiều có cùng tập cung nên chỉ cần một cấu trúc CSR. Chi phí khởi tạo tại $v_b$ là $a_b$. Nếu nhiều nguồn cùng nối vào một đỉnh, giữ chi phí nhỏ nhất.
+
+\subsubsection{Dijkstra đa nguồn có giới hạn}
+
+Thuật toán~\ref{alg:bounded-routing} dùng hàng đợi ưu tiên để lấy ra đỉnh có khoảng cách tạm thời nhỏ nhất. Khi tìm được một đường ngắn hơn tới cùng đỉnh, chương trình đưa bản ghi mới vào hàng đợi và bỏ qua bản ghi cũ khi lấy ra.
+
+\begin{algorithm}[htbp]
+\caption{Dijkstra đa nguồn có giới hạn trên đồ thị đảo chiều}
+\label{alg:bounded-routing}
+\InData{Đồ thị đảo chiều $G^{\mathrm{rev}}$, nguồn $B_c^+$, ngưỡng $R$}
+\OutData{Bảng khoảng cách $H$ với giá trị mặc định $+\infty$}
+$H\gets\mathrm{DefaultMap}(+\infty)$; $\mathcal Q\gets\mathrm{MinHeap}()$\;
+\Each{$b\in B_c^+$}{
+\Test{$a_b\le R$ \textbf{and} $a_b<H[v_b]$}{
+$H[v_b]\gets a_b$\;
+$\mathcal Q.\mathrm{push}(a_b,v_b)$\;
+}}
+\Loop{$\mathcal Q\ne\varnothing$}{
+$(d,v)\gets\mathcal Q.\mathrm{popMin}()$\;
+\Test{$d=H[v]$}{
+\Each{$(v,u)\in\mathrm{OutgoingEdges}(G^{\mathrm{rev}},v)$}{
+$d'\gets d+w^{\mathrm{rev}}(v,u)$\;
+\Test{$d'\le R$ \textbf{and} $d'<H[u]$}{
+$H[u]\gets d'$\;
+$\mathcal Q.\mathrm{push}(d',u)$\;
+}}}}
+\Give{$H$}\;
+\end{algorithm}
+
+Có thể xem các nguồn như được nối từ một đỉnh ảo bằng các cung có trọng số $a_b$. Các trọng số đều không âm nên một nhánh đã vượt $R$ không thể trở lại trong ngưỡng. Mọi tiền tố của một hành trình có tổng độ dài không vượt $R$ đều nằm trong ngưỡng. Việc bỏ các lần mở rộng vượt $R$ vì thế không loại bỏ hành trình đáp ứng tiêu chí.
+
+Đỉnh không xuất hiện trong bảng $H$ có thể không có đường tới dịch vụ, hoặc đường ngắn nhất từ đỉnh đó vượt ngưỡng $R$. Hai trường hợp này cho cùng câu trả lời đối với truy vấn theo ngưỡng. Để xác định chính xác khoảng cách ngoài phạm vi khảo sát, cần thực hiện truy vấn tìm đường không giới hạn ngưỡng.
+
+\subsubsection{Phân loại và tổng hợp}\label{sec:routing-labels}
+
+Chương trình kiểm tra lần lượt ba điều kiện sau cho mỗi cặp $(i,c)$.
+
+\begin{enumerate}
+
+\item \textit{Tiếp cận được.} Điểm $i$ đã nối vào mạng và $a_i+H[u_i]\le R$. Trường hợp bằng đúng $R$ được chấp nhận.
+
+\item \textit{Chưa xác định.} Chưa tìm được hành trình đáp ứng ngưỡng và ít nhất một trong hai điều kiện sau xảy ra: điểm dân cư chưa nối được vào mạng, hoặc có điểm dịch vụ chưa nối với khoảng cách thẳng đến tâm ô không vượt $R$.
+
+\item \textit{Thiếu tiếp cận.} Các trường hợp còn lại trong danh sách dịch vụ đang xét.
+
+\end{enumerate}
+
+Điều kiện thứ hai sử dụng khoảng cách thẳng làm cận dưới trong mô hình điểm đại diện. Nếu điểm dịch vụ chưa nối đã cách tâm ô hơn $R$ theo đường thẳng, điểm đó không thể thay đổi kết luận. Khi đã có một lựa chọn đạt ngưỡng, thông tin còn thiếu của lựa chọn khác không làm mất nhãn tiếp cận được.
+
+Mỗi ô đóng góp đúng một lần vào nhóm trạng thái tương ứng theo địa bàn $z(i)$. Trọng số $p_{ic}$ là tổng dân số khi xét công viên và số trẻ 5--9 tuổi khi xét trường tiểu học. Khi $P_z>0$, hai cận của tỷ lệ thiếu tiếp cận được tính theo công thức~\eqref{eq:c4-bounds}. Khi $P_z=0$, tỷ lệ được để trống. Hai cận này chỉ mô tả bất định đã được ghi nhận trong mô hình.
+
+\subsection{Thiết kế xử lý song song}
+
+\subsubsection{Phân chia tập nguồn}
+
+Multiprocessing là phương án thực thi song song bằng nhiều tiến trình trên một máy. Apache Spark ở chế độ cục bộ được sử dụng để khảo sát chi phí điều phối theo mô hình tác vụ có thể triển khai trên cụm máy. Trong cả hai phương án, mỗi nhóm nguồn đọc toàn bộ mạng. Nhờ sử dụng chung mạng đường, các tác vụ có thể duyệt qua ranh giới hành chính mà không cần trao đổi nhãn khoảng cách trong quá trình tìm đường.
+
+Với từng loại dịch vụ, chương trình sắp xếp các điểm đã nối lần lượt theo tọa độ $x$ và $y$ của điểm đại diện, sau đó chia dãy thành $K$ nhóm liên tiếp có số nguồn chênh nhau tối đa một. Cách sắp xếp này ưu tiên nhóm các nguồn có tọa độ gần nhau trên trục $x$. Hai điểm trong cùng nhóm vẫn có thể cách xa nhau theo trục $y$. Số nguồn bằng nhau cũng không bảo đảm số đỉnh cần duyệt bằng nhau vì mật độ đường và mức chồng lấn vùng phục vụ thay đổi theo vị trí.
+
+Thí nghiệm bổ sung so sánh thứ tự trên với hoán vị ngẫu nhiên với giá trị khởi tạo bộ sinh số ngẫu nhiên (\textit{random seed}) bằng 42, thứ tự Morton (\textit{Z-order}) và chia theo chi phí ước lượng. Mã Morton được tạo bằng cách lấy phần nguyên tọa độ theo mét, trừ giá trị nhỏ nhất trên từng trục rồi đan xen các bit của hai tọa độ. Phương án theo chi phí dùng $1+\deg(v_b)$ để xấp xỉ công việc tại một nguồn. Chỉ số này có thể tính trực tiếp từ cấu trúc CSR, nhưng chưa phản ánh đầy đủ số đỉnh và cạnh cần duyệt xa hơn đỉnh nguồn.
+\begin{algorithm}[htbp]\small
+\InData{Các nguồn nối được, quy tắc chia và số nhóm $K$.}
+\OutData{$K$ nhóm nguồn.}
+\Test{chia theo chi phí}{
+Sắp nguồn theo chi phí giảm dần, khởi tạo $K$ nhóm rỗng\;
+\Each{nguồn theo thứ tự trên}{Chọn nhóm có tổng chi phí thấp nhất, thêm nguồn và cập nhật tổng\;}
+}
+\Else{Sắp theo $(x,y)$, mã Morton hoặc hoán vị ngẫu nhiên theo seed cố định, tùy quy tắc\;
+Chia dãy thành $K$ đoạn liên tiếp có số nguồn chênh tối đa một\;}
+\caption{Tạo nhóm cho các tác vụ tìm đường}
+\end{algorithm}
+
+\subsubsection{Thực thi trên Spark cục bộ}
+
+Tiến trình điều phối tạo một RDD chứa các nhóm nguồn. Mỗi phân vùng nhận một nhóm và thực hiện Thuật toán~\ref{alg:bounded-routing} qua \texttt{mapPartitions}. Các tiến trình Python mở ba mảng CSR ở chế độ chỉ đọc bằng ánh xạ tệp vào bộ nhớ. Nếu cùng tiến trình tiếp tục nhận việc, nó có thể dùng lại các mảng đã mở. Tính đúng đắn của thuật toán không phụ thuộc vào việc bộ nhớ đệm có được giữ lại hay không.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\node[routebox] (a) at (0,0) {Tiến trình điều phối xếp nguồn và chia thành $K$ nhóm};
+\foreach \x/\id/\name in {-4/l/1,0/m/2,4/r/K}{
+\node[routebox,text width=2.9cm] (\id) at (\x,-1.8) {Nhóm $\mathcal B_{\name}$\\Dijkstra đa nguồn};
+\draw[routeflow] (a.south)--(0,-.75)-|(\id.north);
+}
+\node at (2,-1.8) {$\cdots$};
+\node[routebox,minimum width=11.3cm] (b) at (0,-3.8) {Tiến trình điều phối lấy khoảng cách nhỏ nhất tại từng đỉnh};
+\foreach \id/\name in {l/1,m/2,r/K}
+\draw[routeflow] (\id.south)--node[right] {$H_{\name}$} (\id|-b.north);
+\node[routebox] (c) at (0,-5.1) {Ghép với điểm dân cư qua chỉ số đỉnh $u_i$};
+\draw[routeflow] (b)--(c);
+\end{tikzpicture}
+\caption{Phân chia nguồn và hợp nhất kết quả trên cùng một mạng đi bộ}
+\label{fig:routing-parallel}
+\end{figure}
+
+Mỗi tác vụ chỉ trả mã đỉnh đạt ngưỡng và khoảng cách tương ứng. Phiên bản đo mở rộng dùng số nguyên 32 bit cho chỉ số đỉnh nội bộ và số thực 64 bit cho khoảng cách. Tiến trình điều phối thu các mảng bằng \texttt{collect} và hợp nhất bằng phép lấy cực tiểu theo mã đỉnh. Kết quả cuối được dùng chung cho quy tắc phân loại ở Mục~\ref{sec:routing-labels}.
+
+Hình~\ref{fig:routing-parallel} và Thuật toán~\ref{alg:partition-routing} mô tả cách phối hợp các nhóm. Ký hiệu $\mathcal B_j$ chỉ nhóm nguồn thứ $j$, phân biệt với tập lối vào $B_f$ của một cơ sở.
+
+\begin{algorithm}[htbp]
+\caption{Tìm đường theo nhóm nguồn và hợp nhất khoảng cách}
+\label{alg:partition-routing}
+\InData{Đồ thị đảo chiều $G^{\mathrm{rev}}$, nguồn $B_c^+$, ngưỡng $R$, số nhóm $K$}
+\OutData{Khoảng cách nhỏ nhất $H$ trong ngưỡng}
+$(\mathcal B_1,\ldots,\mathcal B_K)\gets\mathrm{Split}(\mathrm{SortByXY}(B_c^+),K)$\;
+\ParFor{$j=1,\ldots,K$}{
+$H_j\gets\mathrm{BoundedMultiSourceSearch}(G^{\mathrm{rev}},\mathcal B_j,R)$\;
+$\mathrm{SendToDriver}(\{(u,H_j[u])\mid u\in V,\ H_j[u]<+\infty\})$\;}
+$H\gets\mathrm{DefaultMap}(+\infty)$\;
+\Each{cặp nhận được $(u,d)$}{
+$H[u]\gets\min\{H[u],d\}$\;}
+\Give{$H$}\;
+\end{algorithm}
+
+Trong phương án multiprocessing, chương trình duy trì một nhóm tiến trình (\textit{process pool}) qua nhiều truy vấn. Các tiến trình dùng cùng hàm tìm đường và cùng cách đóng gói kết quả với Spark. Điểm khác biệt chính là cơ chế giao việc và thu kết quả. Trong thử nghiệm mở rộng, $K$ bằng số đơn vị xử lý $p$.
+
+Nguyên mẫu Spark chạy ở chế độ cục bộ trên Ubuntu WSL2. Các tác vụ dùng tệp cục bộ chung và kết quả được hợp nhất tại tiến trình điều phối. Apache Sedona đã được dùng để đối chiếu mẫu khoảng cách hình học. Bước chiếu điểm hiện dùng Shapely, còn phần tìm đường dùng Python. Khi chuyển sang cụm nhiều máy, cần phân phối cùng phiên bản đồ thị tới các nút xử lý và đánh giá lại chi phí thu kết quả.
+
+\subsection{Tính đúng đắn và chi phí tính toán}
+
+\subsubsection{Tính tương đương của hai cách tìm đường}
+
+Xét một đỉnh $u$ và một dịch vụ $c$. Mọi nguồn hợp lệ đều thuộc một trong các nhóm $\mathcal B_j$. Nếu tồn tại nguồn tốt nhất đạt ngưỡng, nhóm chứa nguồn này tìm được khoảng cách tối ưu tại $u$ vì mỗi nhóm có quyền truy cập toàn bộ mạng. Mọi khoảng cách hữu hạn do các nhóm khác trả về cũng tương ứng với một hành trình hợp lệ. Do đó, lấy giá trị nhỏ nhất trên các nhóm cho cùng kết quả với tìm kiếm trên toàn bộ tập nguồn.
+
+\[
+\min_{1\le j\le K}\ \min_{b\in\mathcal B_j}
+\bigl\{\delta_G(u,v_b)+a_b\bigr\}
+=\min_{b\in B_c^+}\bigl\{\delta_G(u,v_b)+a_b\bigr\}=h_c(u).
+\]
+Áp dụng cùng ngưỡng $R$ cho từng nhóm cho kết quả $H[u]=h_c(u)$ khi $h_c(u)\le R$ và $H[u]=+\infty$ trong các trường hợp còn lại.
+
+Nếu không có nguồn đạt ngưỡng, mọi nhóm đều trả giá trị mặc định vô cùng tại $u$. Việc cộng cùng đoạn nối $a_i$ và dùng cùng quy tắc xử lý dữ liệu thiếu bảo toàn kết quả phân loại. Khi vùng phục vụ của nhiều nguồn chồng lấn, phép lấy cực tiểu được thực hiện trước bước cộng dân số nên không đếm một ô nhiều lần.
+
+\subsubsection{Độ phức tạp}
+
+Gọi $F$ là số nguồn, $N$ là số tâm ô và $M$ là số vị trí chiếu trong lòng cạnh. Cấu trúc CSR cần bộ nhớ $O(|V|+|E|)$ sau khi tách cạnh. Nếu cạnh $e$ chứa $k_e$ điểm chiếu, việc sắp xếp riêng các điểm trên cạnh này cần $O(k_e\log k_e)$ thời gian khi $k_e\ge 2$. Chương trình sắp xếp chung theo mã cạnh và vị trí dọc cạnh với chi phí $O(M\log M)$. Thời gian tìm hình chiếu bằng chỉ mục không gian còn phụ thuộc vào phân bố các đoạn đường.
+
+Gọi $E_R$ là số cung được xét trong một truy vấn. Có tối đa $F+E_R$ lần đưa phần tử vào hàng đợi. Do hàng đợi có thể chứa bản ghi cũ, thời gian tìm đường có cận $O((F+E_R)\log(2+F+E_R))$ và bộ nhớ phụ cần thiết là $O(F+E_R)$. Chuyển kết quả sang mảng đủ $|V|$ phần tử cần thêm $O(|V|)$ thời gian. Bước tra khoảng cách cho $N$ ô cần $O(N)$ thời gian, chưa bao gồm truy vấn không gian cho các dịch vụ chưa nối.
+
+Trong bản song song, gọi $R_j$ là số đỉnh có khoảng cách hữu hạn do nhóm $j$ trả về. Với số thực 64 bit, mỗi cặp chiếm 12~byte nếu chỉ số đỉnh là số nguyên 32 bit và 16~byte nếu chỉ số là số nguyên 64 bit. Các con số này chưa tính chi phí giao thức. Tiến trình điều phối dùng $O(|V|+\sum_{j=1}^{K}R_j)$ thời gian và bộ nhớ để thu và hợp nhất trong bản cài đặt này. Khi hai nhóm nguồn cùng phủ một khu dân cư, cả hai tác vụ có thể duyệt lại cùng một vùng. Chia nhỏ nhóm vì thế có thể giảm tải từng tác vụ nhưng tăng tổng số cung cần xét.
+
+\subsubsection{Phương pháp kiểm chứng và đánh giá}
+
+Việc kiểm chứng bắt đầu từ các mạng nhỏ có kết quả xác định trước, gồm hai điểm chiếu trên cùng cạnh, các nút khác mã trùng tọa độ, mạng rời nhau và hành trình đúng ngưỡng. Trên dữ liệu thành phố, chương trình đối chiếu khoảng cách từng đỉnh với dung sai tuyệt đối $10^{-8}$~m, kiểm tra nhãn theo mã ô trong bước kiểm chứng cơ sở và đối chiếu tổng trọng số của ba trạng thái với dữ liệu đầu vào.
+
+Khi khảo sát nhiều ngưỡng trên cùng mạng và tập nguồn, có thể dùng kết quả ở ngưỡng lớn nhất làm tham chiếu. Với ngưỡng nhỏ hơn, chỉ cần thay các giá trị vượt ngưỡng bằng vô cùng. Trong thí nghiệm đo thời gian, từng ngưỡng vẫn được chạy độc lập. Các phiên bản dùng chung hàm tìm đường nên phép đối chiếu giữa chúng chủ yếu kiểm tra tính đúng đắn của cách phân chia nguồn, hợp nhất kết quả và áp dụng ngưỡng khoảng cách. Phép đối chiếu này không thay thế việc kiểm tra độc lập chất lượng dữ liệu mạng và lối vào ngoài thực tế.
+
+\subsection{Tổng kết chương}
+
+Phương pháp đề xuất chuyển bài toán xác định khả năng tiếp cận thành phép tìm khoảng cách nhỏ nhất trên mạng đi bộ. Việc nối vào cạnh cho phép mô tả hành trình giữa các vị trí nằm trong cùng đoạn đường. Dijkstra đa nguồn tận dụng tiêu chí chỉ cần một dịch vụ đạt ngưỡng. Khi xử lý song song, phân chia tập nguồn và giữ nguyên mạng giúp bảo toàn các hành trình đi qua ranh địa bàn.
+
+Hai vấn đề cần xem xét khi đánh giá phương pháp là độ tin cậy của việc gắn điểm vào mạng và chi phí duyệt trùng giữa các nhóm nguồn. Vấn đề thứ nhất ảnh hưởng đến ý nghĩa của chỉ số tiếp cận, còn vấn đề thứ hai ảnh hưởng đến hiệu năng tính toán. Các thực nghiệm ở chương tiếp theo đánh giá riêng hai khía cạnh này.
+
+\endgroup

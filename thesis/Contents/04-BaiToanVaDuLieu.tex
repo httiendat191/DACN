@@ -1,0 +1,515 @@
+\section{Bài toán và dữ liệu}
+\label{sec:ch4-data}
+
+Xét một khu dân cư có hai công viên. Công viên A cách nhà 240~m, còn công viên B cách nhà 420~m. Lúc 19 giờ, A đã đóng cửa nhưng B vẫn mở. Nếu chỉ lưu công viên gần nhà nhất, chương trình sẽ kết luận sai rằng người dân ở đây không thể đến công viên nào đang mở trong phạm vi đi bộ 500~m.
+
+Để đánh giá khả năng tiếp cận tại một thời điểm, chương trình cần xét các cơ sở đang hoạt động và nằm trong giới hạn đi bộ, kể cả những cơ sở không ở gần nơi cư trú nhất. Khi tính số người có thể tiếp cận dịch vụ, mỗi người lại chỉ được tính một lần, dù có thể đến nhiều công viên.
+
+\subsection{Phạm vi nghiên cứu}
+
+\subsubsection{Địa bàn thống kê và phạm vi tìm đường}
+
+Đề tài khảo sát khả năng tiếp cận công viên và trường tiểu học trên địa bàn TP.HCM sau đợt sắp xếp đơn vị hành chính năm 2025. Kết quả được tổng hợp theo 168 đơn vị cấp xã, bao gồm phường, xã và đặc khu \cite{resolutionProvince2025,resolution2025}.
+
+Ranh giới hành chính xác định địa bàn thống kê theo vị trí cư trú. Tuy nhiên, người sống ở cuối một con đường có thể đi bộ qua bên kia đường để đến một công viên thuộc phường khác. Ngay cả khi nhà và công viên cùng phường, đường đi ngắn nhất đôi khi vẫn vòng qua địa bàn lân cận. Nếu giới hạn mạng đường theo ranh giới của từng phường, thuật toán có thể bỏ sót cả hai dạng hành trình này.
+
+Vì thế, đề tài tổng hợp dân số bên trong TP.HCM và mở rộng phạm vi dữ liệu đường, dịch vụ ra vùng đệm (\textit{buffer zone}) 2~km bên ngoài ranh giới thành phố. Một trường nằm trong vùng đệm có thể là điểm đến của trẻ sống trong thành phố. Trẻ sống ngoài thành phố không được cộng vào dân số khảo sát. Với ngưỡng đi bộ 500~m dùng trong ví dụ và phép thử ban đầu, vùng đệm đủ rộng về mặt hình học vì độ dài đường đi luôn lớn hơn hoặc bằng khoảng cách thẳng giữa hai đầu hành trình. Độ đầy đủ của dữ liệu đường ở khu vực giáp ranh vẫn phụ thuộc vào nguồn bản đồ.
+
+\subsubsection{Nhóm dân số sử dụng trong từng phép tính}
+
+Dữ liệu dân số cho biết số người ước tính trong từng ô lưới. Đề tài lấy tâm ô làm điểm xuất phát chung cho những người sống trong ô đó. Mỗi điểm mang hai trọng số, một cho tổng dân số và một cho số trẻ từ 5 đến 9 tuổi. Khi xét công viên, chương trình sử dụng trọng số thứ nhất. Khi xét trường tiểu học, chương trình dùng trọng số thứ hai.
+
+Chẳng hạn, một ô có 80 người, trong đó có 6 trẻ từ 5 đến 9 tuổi. Nếu từ tâm ô có thể đi bộ đến hai công viên và một trường tiểu học, ô này đóng góp 80 người vào kết quả của nhóm công viên và 6 trẻ vào kết quả của nhóm trường học. Hai công viên tạo thêm lựa chọn cho người dân, nhưng số người trong ô vẫn là 80.
+
+Lớp tuổi WorldPop 5--9 được dùng để xấp xỉ nhóm 6--10 tuổi thường tương ứng với bậc tiểu học. Phép thay thế này tính thêm trẻ 5 tuổi và bỏ sót trẻ 10 tuổi. Chênh lệch của chỉ số còn phụ thuộc vào quy mô và vị trí cư trú của hai lứa tuổi đó nên không xác định được chiều sai lệch từ lớp gộp. Chỉ số cũng không đo nhu cầu nhập học thực tế, tuyến tuyển sinh hay số chỗ còn trống.
+
+\subsection{Mô hình tính khả năng tiếp cận}
+
+\subsubsection{Từ vị trí trên bản đồ đến đường đi bộ}
+
+Gọi $I$ là tập điểm xuất phát và $C$ là tập gồm hai loại dịch vụ. Với mỗi $c\in C$, tập $F_c$ gồm các địa điểm cung cấp dịch vụ loại $c$ đang xét. Ở đây, một địa điểm được hiểu là một khuôn viên cụ thể. Hai cơ sở của cùng một trường nằm ở hai địa chỉ là hai điểm đến riêng. Ngược lại, một công viên có ba cổng vẫn là một địa điểm, với ba cách đi vào.
+
+Đề tài biểu diễn mạng đi bộ bằng đồ thị $G=(V,E,w)$. Một đỉnh thuộc $V$ có thể là nút giao hoặc vị trí gắn điểm trên mạng đường. Mỗi cạnh thuộc $E$ biểu diễn một đoạn mà người đi bộ có thể đi theo chiều của cạnh. Trọng số $w$ là chiều dài đoạn đường, tính bằng mét. Nếu đi được theo cả hai chiều, mô hình cho phép di chuyển theo cả hai hướng.
+
+\begin{table}[htbp]
+\centering
+\caption{Ký hiệu sử dụng trong mô hình tiếp cận đi bộ}
+\label{tab:c4-notation}
+\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}X@{}}
+\toprule
+Ký hiệu & Diễn giải \\
+\midrule
+$G=(V,E,w)$ & Đồ thị đi bộ với tập nút $V$, tập cạnh $E$ và chiều dài không âm $w$ của từng cạnh, tính bằng mét.\\
+$p_{ic}$, $z(i)$ & Số người tại điểm $i$ thuộc nhóm dân số xét cho dịch vụ $c$ và mã đơn vị hành chính nơi điểm đó nằm.\\
+$u_i$, $a_i$ & Nút nối của điểm $i$ và chiều dài đoạn đi từ điểm đó đến nút.\\
+$B_f$ & Tập lối vào của cơ sở $f$. Lối $b$ nối với nút $v_b$ qua đoạn dài $a_b$.\\
+$T$, $t$ & Tập thời điểm khảo sát và một thời điểm cụ thể trong tập này.\\
+$o_{fb}(t)$ & Trạng thái phục vụ qua lối $b$ của cơ sở $f$ tại $t$, có thể mở, đóng hoặc chưa rõ.\\
+$d(c,t)$ & Quãng đường tối đa chấp nhận cho loại dịch vụ $c$ tại $t$, tính bằng mét.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tâm ô dân số và cổng thường nằm lệch khỏi đường biểu diễn trên bản đồ. Để đo đủ hành trình, mô hình cộng đoạn từ tâm ô $i$ đến nút $u_i$, đường đi ngắn nhất từ $u_i$ đến $v_b$ trên mạng và đoạn từ $v_b$ đến cổng $b$. Ký hiệu $\delta_G(u_i,v_b)$ là chiều dài đường đi ngắn nhất theo hướng từ nơi ở đến cổng. Khi cả hai đoạn nối đều hợp lệ, ta có
+\begin{equation}
+D(i,b)=a_i+\delta_G(u_i,v_b)+a_b.
+\label{eq:c4-distance}
+\end{equation}
+
+Trong Hình~\ref{fig:c4-connectors}, phần đường trên mạng dài 460~m. Nếu chỉ xét phần này, người ở điểm $i$ có thể đến cổng trong phạm vi 500~m. Khi cộng thêm 35~m ở đầu hành trình và 20~m ở cuối hành trình, tổng quãng đường tăng lên 515~m, vượt ngưỡng 15~m.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,thick]
+\draw[dashed] (0,0)--node[above]{35 m}(2,0);
+\draw (2,0)--(4,0)--(4,1.3)--(7.7,1.3)--(7.7,0)--(9.5,0);
+\draw[dashed] (9.5,0)--node[above]{20 m}(11.5,0);
+\foreach \x/\lab in {0/{i},2/{u_i},9.5/{v_b},11.5/{b}}{
+\fill (\x,0) circle (2pt) node[below=3pt] {$\lab$};}
+\node[above] at (5.85,1.3) {460 m trên mạng đường};
+\node at (5.8,-.8) {Tổng chiều dài hành trình bằng 515 m};
+\end{tikzpicture}
+\caption{Hai đoạn nối ở đầu và cuối hành trình. Số liệu giả định, hình không theo tỷ lệ.}
+\label{fig:c4-connectors}
+\end{figure}
+
+Một đoạn nối ngắn vẫn có thể đi xuyên hàng rào hoặc băng qua kênh ở nơi không có cầu. Nếu chưa xác định được cách nối hợp lệ, giá trị $D(i,b)$ còn thiếu. Trường hợp này khác với việc đã xác định được hai nút nhưng không có đường đi giữa chúng trên đồ thị. Khi đó, $\delta_G(u_i,v_b)=+\infty$. Sự phân biệt này có ý nghĩa khi tổng hợp kết quả. Việc chưa gắn được một điểm vào mạng có thể xuất phát từ sự thiếu hụt dữ liệu về lối đi. Vì vậy, chưa đủ căn cứ để xếp dân số tại điểm đó vào nhóm thiếu tiếp cận.
+
+\subsubsection{Khoảng cách và giờ hoạt động}
+\label{sec:threshold}
+
+Trong thực nghiệm chính, bài toán chỉ xét khoảng cách. Điểm $i$ nằm trong phạm vi phục vụ của nhóm $c$ nếu có ít nhất một cổng thuộc nhóm này cách $i$ không quá ngưỡng quy định theo đường đi bộ. Mốc 500~m là tham số khảo sát chung cho hai nhóm dịch vụ. Mô hình đo quãng đường bằng mét và không quy đổi mốc này thành một số phút đi bộ cố định.
+
+Mốc 500~m tham chiếu quy định về công trình dịch vụ công cộng cấp đơn vị ở (\textit{neighbourhood unit}) tại Mục 2.3.3 của QCVN 01:2021/BXD. Quy chuẩn nêu ngoại lệ đối với khu vực có địa hình phức tạp, mật độ dân cư thấp \cite{qcvn21}. Thông tư 46/2026/TT-BXD có hiệu lực ngày 01/01/2027, sau thời điểm lập báo cáo \cite{tt46}. QCVN 01:2026/BXD quy định mốc 400~m cho vườn hoa, sân chơi và bãi đỗ xe trong nhóm nhà ở phát triển mới (Mục 2.2.3.3), và mốc 1~km cho đất dịch vụ công cộng cấp đơn vị ở tại đô thị (Mục 2.3.3.1). Cả hai đều xét bán kính phục vụ đến đại đa số dân cư \cite{qcvn26}.
+
+Các mốc 400, 500 và 1.000~m được đưa vào cùng dãy thử nghiệm với 300 và 800~m để xem kết quả thay đổi ra sao. Nhóm công viên OSM không đồng nhất với nhóm vườn hoa, sân chơi trong quy chuẩn. Ranh cấp xã cũng không mặc nhiên là ranh đơn vị ở. Kết quả theo chiều dài đường đi không dùng để kết luận đạt hay vi phạm quy chuẩn.
+
+Khi xét thêm giờ hoạt động, $t$ là thời điểm người đi bộ đến cổng. Thử nghiệm trên nhóm có lịch lấy 24 mốc đầu giờ từ 0 giờ đến 23 giờ của thứ Tư và 24 mốc tương ứng của Chủ nhật trong một tuần không có ngày lễ, theo giờ TP.HCM. Ở cả 48 mốc giờ, mạng đường được giữ nguyên, chỉ trạng thái phục vụ của từng cổng có thể thay đổi. Hai ngày được lựa chọn nhằm so sánh một ngày trong tuần làm việc với một ngày nghỉ cuối tuần. Một cơ sở chỉ mở sáng thứ Bảy sẽ không xuất hiện trong kết quả của cả hai ngày này.
+
+Với dữ liệu đầy đủ, quy ước $o_{fb}(t)=1$ khi cơ sở $f$ phục vụ qua cổng $b$ tại thời điểm $t$ và bằng 0 khi cổng đóng hoặc cơ sở ngừng phục vụ. Biến $A_{ict}$ nhận giá trị 1 nếu tồn tại ít nhất một cổng vừa mở vừa nằm trong giới hạn đi bộ $d(c,t)$, và nhận giá trị 0 nếu không có cổng nào thỏa mãn. Viết dưới dạng toán học, điều kiện trên là
+\begin{equation}
+A_{ict}=\mathbf{1}\left\{\exists f\in F_c,\ \exists b\in B_f:
+  o_{fb}(t)=1\ \land\ D(i,b)\leq d(c,t)\right\}.
+\label{eq:c4-access}
+\end{equation}
+
+Trong ví dụ đầu chương, giả sử công viên A mở từ 5 giờ đến 18 giờ, công viên B mở từ 6 giờ đến 21 giờ. Mỗi công viên có một cổng. Thời điểm bắt đầu được tính là mở cửa, còn thời điểm kết thúc được tính là đóng cửa. Bảng~\ref{tab:c4-example} giữ nguyên hai quãng đường 240~m và 420~m để xét riêng ảnh hưởng của giờ hoạt động và ngưỡng đi bộ.
+
+\begin{table}[htbp]
+\centering
+\caption{Ảnh hưởng của giờ hoạt động và ngưỡng đi bộ trong ví dụ hai công viên}
+\label{tab:c4-example}
+\begin{tabularx}{\linewidth}{@{}lccccX@{}}
+\toprule
+Giờ & Ngưỡng & Cổng A & Cổng B & $A_{ict}$ & Cơ sở thỏa điều kiện\\
+\midrule
+08:00 & 500 m & Mở & Mở & 1 & Cả hai công viên\\
+18:00 & 500 m & Đóng & Mở & 1 & Công viên B\\
+19:00 & 400 m & Đóng & Mở & 0 & Không có\\
+19:00 & 500 m & Đóng & Mở & 1 & Công viên B\\
+21:00 & 500 m & Đóng & Đóng & 0 & Không có\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Lúc 19 giờ, cổng B còn mở nhưng quãng đường 420~m vượt ngưỡng 400~m. Tăng ngưỡng lên 500~m làm kết quả đổi từ 0 sang 1 dù giờ mở cửa và đường đi đều giữ nguyên. Ngược lại, lúc 21 giờ cả hai cổng đều đóng, nên việc tăng ngưỡng cũng không giúp người dân vào được một trong hai công viên này.
+
+Về mặt tính toán, nếu hướng đi, chiều dài cạnh và vị trí các cổng không đổi, $D(i,b)$ không phụ thuộc vào $t$. Các cặp điểm và cổng trong ngưỡng lớn nhất có thể được dùng lại cho những giờ khác nhau. Mô hình chỉ xét khả năng vào cổng tại $t$, chưa xét thời gian lưu lại bên trong hay việc một trường đang mở cổng có tiếp nhận học sinh vào giờ đó hay không.
+
+\subsubsection{Cách tính khi thiếu thông tin}
+
+Giả sử lúc 19 giờ chưa biết lịch của công viên B. Với ngưỡng 400~m, kết luận vẫn là thiếu tiếp cận vì B cách nhà 420~m và A đã đóng. Với ngưỡng 500~m, trạng thái tiếp cận không thể xác định nếu thiếu thông tin về giờ mở cửa của B. Nếu một công viên khác trong phạm vi 500~m đã được xác nhận đang mở, người dân vẫn có ít nhất một lựa chọn, bất kể B mở hay đóng.
+
+Mô hình phân loại mỗi điểm vào một trong ba nhóm trạng thái. Nhóm \textit{tiếp cận được} gồm những điểm có ít nhất một lối vào thỏa mãn các điều kiện. Nhóm \textit{thiếu tiếp cận} gồm những điểm mà mọi lựa chọn trong danh sách đều đã bị loại. Nhóm \textit{chưa xác định} gồm các điểm còn lại, khi thông tin về cổng, đoạn nối hoặc lịch hoạt động có thể làm thay đổi kết luận.
+
+Gọi $I_z$ là tập điểm trong đơn vị hành chính $z$. Với một loại dịch vụ $c$ và thời điểm $t$ cố định, ba nhóm trên lần lượt được ký hiệu là $I_z^+$, $I_z^-$ và $I_z^?$. Mỗi điểm chỉ thuộc một nhóm. Tổng trọng số dân số của từng nhóm và của toàn địa bàn thỏa mãn
+\begin{equation}
+P_z^s=\sum_{i\in I_z^s}p_{ic},\quad s\in\{+,-,?\},\qquad
+P_z=\sum_{i\in I_z}p_{ic}=P_z^+ + P_z^- + P_z^?.
+\end{equation}
+Khi $P_z>0$, tỷ lệ dân số thiếu tiếp cận trong tập dữ liệu đang xét nằm trong khoảng
+\begin{equation}
+\left[\frac{P_z^-}{P_z},\,\frac{P_z^-+P_z^?}{P_z}\right].
+\label{eq:c4-bounds}
+\end{equation}
+
+Chẳng hạn, trong 1.000 người có 720 người tiếp cận được dịch vụ, 180 người thiếu tiếp cận và 100 người chưa xác định. Nếu cả 100 người đều tiếp cận được, tỷ lệ thiếu là 18\%. Nếu không ai trong số đó tiếp cận được, tỷ lệ thiếu là 28\%. Độ rộng 10 điểm phần trăm cho biết kết quả có thể thay đổi bao nhiêu khi làm rõ các trường hợp còn thiếu thông tin.
+
+Khoảng ước lượng này chỉ áp dụng đối với các điểm dân cư và cơ sở đã có trong dữ liệu. Nó không phản ánh sai số do bỏ sót hẳn một trường, một công viên hoặc một khu dân cư. Với địa bàn có tổng trọng số bằng 0, tỷ lệ không xác định vì không có mẫu số để tính.
+
+
+\subsection{Chuẩn bị dữ liệu không gian tại TP.HCM}
+
+\subsubsection{Ranh giới hành chính}
+
+Đề tài sử dụng lớp địa giới từ cổng bản đồ của Sở Khoa học và Công nghệ TP.HCM \cite{hcmgisWard}. Mỗi đơn vị hành chính có một hình học mô tả phạm vi lãnh thổ và một mã để liên kết với các bảng dân số, trường học và công viên. Hai thành phần này được kiểm tra riêng. Một đa giác hợp lệ về mặt hình học vẫn có thể mang sai mã hành chính hoặc có vị trí không khớp với ranh giới thực tế.
+
+Cả 168 đơn vị trong tệp nguồn đều có hình học hợp lệ và không rỗng. Chương trình chuẩn hóa 11 mã. Cả 168 cặp tên và mã sau hiệu chỉnh đều khớp với danh mục ban hành theo Quyết định 19/2025/QĐ-TTg \cite{wardCodes}. Chẳng hạn, bản ghi Bàn Cờ mang mã 27160 trong lớp nguồn và mã 27154 trong bảng dùng để tổng hợp. Cột mã gốc được giữ lại để truy vết. Hình học của các đơn vị không thay đổi.
+
+Dữ liệu địa giới ban đầu sử dụng kinh độ và vĩ độ theo WGS~84 (EPSG:4326). Khi tạo vùng đệm và tính chiều dài, chương trình chuyển dữ liệu sang hệ tọa độ phẳng WGS~84 / UTM vùng 48 Bắc (EPSG:32648) để làm việc theo mét. Riêng bước gán dân số sử dụng hệ tọa độ của lưới WorldPop gốc. Cách này tránh việc phải tạo lại lưới dân số chỉ để xác định mỗi ô thuộc đơn vị nào.
+
+\subsubsection{Tạo điểm xuất phát từ WorldPop}
+
+Ba lớp dữ liệu WorldPop của Việt Nam cùng biểu diễn dân số ước tính năm 2026, phiên bản R2025A, với độ phân giải không gian danh nghĩa 100~m \cite{worldpop}. Hai lớp \texttt{T\_F} và \texttt{T\_M} lần lượt cho biết tổng số nữ và nam ở mọi độ tuổi. Lớp \texttt{t\_05} đã gồm cả hai giới trong nhóm 5--9 tuổi. Vì nhóm trẻ này đã nằm trong tổng dân số, chương trình giữ số trẻ ở một cột riêng và chỉ cộng hai lớp tổng dân số nữ và nam để tính tổng số người.
+
+Mỗi lớp gồm 17.977 cột và 8.791 hàng. Chương trình kiểm tra kích thước, hệ tọa độ và vị trí các ô trước khi cộng hai lớp. Hai tệp có cùng số hàng và số cột vẫn có thể lệch nhau nửa ô. Khi đó, cộng hai phần tử cùng chỉ số sẽ ghép dân số của hai vị trí khác nhau. Việc kiểm tra độ trùng khớp của lưới giúp phát hiện sai lệch này.
+
+Để gán địa bàn, chương trình chuyển ranh hành chính thành lưới mã trùng với lưới WorldPop. Toàn bộ trọng số dân số của mỗi ô được gán vào đơn vị hành chính chứa tâm ô. Nếu đường ranh cắt qua một ô, quy tắc này giữ nguyên tổng số người của ô nhưng có thể làm thay đổi phân bố giữa hai đơn vị liền kề. Tương tự, hai dãy nhà nằm ở hai phía một con kênh trong cùng ô sẽ được mô hình hóa bằng một điểm xuất phát duy nhất.
+
+Mỗi ô có một mã số tính từ hàng $r$ và cột $j$ trên lưới toàn quốc, cùng đánh số từ 0. Với 17.977 cột, mã ô bằng $r\times 17\,977+j$. Khi chương trình chỉ đọc một phần bản đồ hoặc chia dữ liệu thành nhiều phần nhỏ, cùng một ô vẫn giữ nguyên mã. Đây là cơ sở để đối chiếu kết quả từng điểm giữa các lần chạy.
+
+\begin{table}[htbp]
+\centering
+\caption{Phân bố giá trị WorldPop tại các tâm ô thuộc TP.HCM}
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Trạng thái & Tổng dân số & Trẻ 5--9 tuổi\\
+\midrule
+Thiếu giá trị (NoData) & 327.324 & 327.324\\
+Bằng 0 & 147 & 147\\
+Lớn hơn 0 & 468.877 & 468.877\\
+\midrule
+Tổng số ô & 796.348 & 796.348\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Trong 796.348 tâm ô nằm trong địa giới thành phố, 327.324 ô mang giá trị quy ước \texttt{NoData} ở cả hai nhóm dân số. Nguồn không cung cấp số người cho những ô này. Ngược lại, 147 ô có giá trị bằng 0 là các ô có số liệu. Cả hai nhóm đều không được dùng làm điểm xuất phát khi tìm đường. Tuy nhiên, cần phân biệt ô thiếu dữ liệu với ô có giá trị dân số bằng 0.
+
+Hai lớp trọng số có cùng 468.877 ô mang giá trị dương. Không có ô nào có số trẻ vượt quá tổng dân số. Cộng trọng số trên toàn bộ các ô rồi làm tròn đến người cho kết quả 13.298.710 người, trong đó có 797.890 trẻ từ 5 đến 9 tuổi. Tổng tính theo từng đơn vị rồi cộng lại khớp với tổng trực tiếp trên lưới trong giới hạn sai số do tính toán số thực. Các phép tính dùng giá trị WorldPop ban đầu, không hiệu chỉnh theo dân số trong bảng địa giới.
+
+Nghị quyết 202/2025/QH15 ghi quy mô dân số TP.HCM sau sắp xếp là 14.002.598 người \cite{resolutionProvince2025}. Tổng từ WorldPop thấp hơn khoảng 703.888 người, tương đương 5,03\% nếu lấy số trong nghị quyết làm mẫu số. Đây là đối chiếu giữa lưới ước tính năm 2026 và số liệu dùng cho sắp xếp hành chính năm 2025. Hai nguồn khác thời điểm và phương pháp xác định dân số, nên mức chênh này không phải ước lượng sai số của từng ô.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.94\linewidth]{Images/report/population.pdf}
+\caption{Dân số WorldPop năm 2026 tại TP.HCM. Mỗi ô màu thể hiện tổng số người ước tính trong một ô vuông cạnh 500~m.}
+\label{fig:c4-pop}
+\end{figure}
+
+Hình~\ref{fig:c4-pop} tổng hợp các tâm ô theo lưới 500~m để thể hiện sự phân bố dân số trên toàn thành phố. Các ô đậm màu tập trung ở khu vực đô thị liên tục, trong khi nhiều vùng ven có các cụm dân cư cách xa nhau. Khoảng trắng có thể là nơi thiếu dữ liệu hoặc không có tâm ô nào mang trọng số dương. Bước tìm đường vẫn sử dụng từng tâm ô gốc. Nếu thay cả ô vuông 500~m bằng một điểm ở giữa, quãng đường từ góc ô đến tâm đã xấp xỉ 354~m, đủ lớn để ảnh hưởng đến kết quả ở ngưỡng 500~m.
+
+\subsubsection{Trích xuất các đối tượng OpenStreetMap}
+
+Dữ liệu đường, công viên và trường học được trích từ tệp OpenStreetMap (OSM) toàn quốc \texttt{vietnam-261216.osm.pbf} do Geofabrik phân phối \cite{c4geofabrik}. Chương trình đọc lần lượt các lớp điểm, đường và đa giác theo từng lô tối đa 32.768 bản ghi. Cách đọc này tránh phải nạp đồng thời toàn bộ dữ liệu cả nước vào bộ nhớ.
+
+Phép lọc không gian diễn ra qua hai bước. Trước hết, chương trình loại các đối tượng nằm hoàn toàn ngoài hình chữ nhật bao quanh vùng tìm kiếm. Sau đó, chương trình kiểm tra từng hình học còn lại có giao với vùng tìm kiếm thực sự hay không. Bước thứ hai đặc biệt hữu ích vì hình chữ nhật bao quanh cả phần đất liền và Côn Đảo còn phủ nhiều khu vực ngoài địa bàn nghiên cứu. Đường giao với ranh vùng tìm kiếm được giữ nguyên hình học để tránh tạo đầu mút nhân tạo tại ranh giới vùng tìm kiếm.
+
+\begin{table}[htbp]
+\centering
+\caption{Các lớp OSM sau khi lọc theo vị trí và thuộc tính}
+\begin{tabularx}{\linewidth}{@{}lXrr@{}}
+\toprule
+Lớp & Thuộc tính phục vụ trích xuất & Số bản ghi & Hình học lỗi\\
+\midrule
+Điểm & Tiện ích, nơi giải trí, lối vào hoặc vật cản & 17.698 & 0\\
+Đường & Có thuộc tính \texttt{highway} & 248.907 & 0\\
+Đa giác & Tiện ích, nơi giải trí hoặc công trình & 119.807 & 7\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong bảy đa giác có hình học không hợp lệ, chỉ một đối tượng thỏa điều kiện lọc dịch vụ. Đó là Công viên Ao cá, mã OSM \texttt{r18360640}, có đường biên tự cắt. Chương trình lưu mã và nguyên nhân lỗi, sau đó dùng phép \texttt{make\_valid} để sửa hình học trước khi lấy điểm đại diện. Lớp trích xuất ban đầu vẫn giữ hình học gốc để có thể đối chiếu. Việc sửa đường biên chỉ giải quyết lỗi hình học, còn vị trí lối vào vẫn là một thông tin riêng.
+
+\subsubsection{Nhận diện công viên và trường tiểu học}
+
+Trong OSM, một trường có thể xuất hiện dưới dạng điểm ghi tên trường, đa giác bao quanh khuôn viên hoặc từng tòa nhà trong khuôn viên. Nếu đếm tất cả các đối tượng này như các trường độc lập, một trường có thể được tính nhiều lần. Vì vậy, đồ án gọi các đối tượng thỏa điều kiện lọc nhưng chưa được xác nhận là địa điểm riêng biệt là bản ghi ứng viên (\textit{candidate record}).
+
+Đối với công viên, chương trình chọn các đối tượng mang thẻ \texttt{leisure=park}. Trong 1.140 bản ghi tìm được, 1.111 là đa giác và 29 là điểm. Chỉ 305 bản ghi có tên. Nếu yêu cầu công viên phải có tên ngay từ đầu, bộ lọc sẽ loại 835 bản ghi trước khi xét vị trí hoặc hình dạng khuôn viên. Đề tài giữ các bản ghi thiếu tên và dùng mã OSM để phân biệt chúng.
+
+Đối với trường học, chương trình lấy các đối tượng có thẻ \texttt{amenity=school} hoặc \texttt{building=school}. Thẻ thứ nhất mô tả nơi cung cấp dịch vụ giáo dục, trong khi thẻ thứ hai có thể chỉ mô tả một tòa nhà. Sau khi chuyển tên về chữ thường và chuẩn hóa khoảng trắng, bộ lọc giữ các bản ghi có cụm “tiểu học”, từ “primary”, chữ viết tắt “TH” đứng riêng hoặc giá trị cấp 1 trong thẻ \texttt{isced:level}. Một trường liên cấp có thể thỏa điều kiện này. Ngược lại, trường chỉ ghi tên riêng và thiếu thông tin cấp học có thể bị bỏ sót.
+
+\begin{table}[htbp]
+\centering
+\caption{Số bản ghi dịch vụ trước khi áp dụng nhãn rà soát}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Nhóm & Trong TP.HCM & Gồm vùng đệm & Có lịch (gồm đệm)\\
+\midrule
+Công viên & 1.107 & 1.140 & 25\\
+Trường các cấp & 2.619 & 2.785 & 12\\
+Trong đó, điểm trường tiểu học & 728 & 751 & 2\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Trong 2.785 bản ghi trường học của toàn vùng tìm kiếm, 751 bản ghi có dấu hiệu dạy cấp tiểu học. Trong 751 bản ghi này, có 680 đa giác và 71 điểm. Để gán địa bàn cho một đa giác, chương trình chọn một điểm nằm trong hình học của đối tượng rồi xác định đơn vị chứa điểm đó. Cách biểu diễn này cho phép hiển thị trường và công viên trên cùng bản đồ điểm. Với một khuôn viên lớn, điểm bên trong có thể cách xa cổng mà người dân thực sự sử dụng.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.99\linewidth]{Images/report/sites.pdf}
+
+\caption{Các điểm đại diện trong ranh TP.HCM sau hiệu chỉnh v1. Khung Côn Đảo dùng tỷ lệ riêng.}
+\label{fig:c4-sites}
+\end{figure}
+
+Hai bản đồ ở Hình~\ref{fig:c4-sites} cho thấy nơi tập trung các bản ghi OSM. Mật độ ký hiệu thấp có thể phản ánh số lượng cơ sở thực tế thấp, dữ liệu chưa đầy đủ hoặc tên trường không thỏa điều kiện lọc. Ngay cả nơi có nhiều điểm, bản đồ cũng chưa cho biết người dân có thể đi bộ đến cổng nào. Kết quả đó còn phụ thuộc vào cách các đường nối với nhau.
+
+\subsubsection{Dữ liệu giờ hoạt động}
+
+Cột cuối của bảng thống kê dịch vụ đếm các bản ghi có nội dung trong trường \texttt{opening\_hours} trên toàn vùng tìm kiếm \cite{osmHours}. Trước khi rà soát, chỉ 25 trong 1.140 bản ghi công viên (2,19\%) và 2 trong 751 điểm trường tiểu học (0,27\%) có thông tin này. Các tỷ lệ này phản ánh mức độ đầy đủ của thuộc tính giờ hoạt động, chưa xác nhận độ chính xác của thông tin. Một lịch ghi cho cả khuôn viên chưa chắc áp dụng cho từng cổng.
+
+Việc gán cùng một lịch mặc định cho mọi cơ sở thiếu thông tin sẽ khiến phần lớn điểm đến đồng loạt mở hoặc đóng theo giả định. Vì vậy, phép đo toàn thành phố chỉ xét khoảng cách. Thử nghiệm theo giờ sử dụng riêng những bản ghi có lịch diễn giải được sau rà soát.
+
+\subsubsection{Lọc đường có khả năng đi bộ}
+
+Từ 248.907 đối tượng đường, chương trình xét loại đường, quyền đi bộ và quyền tiếp cận chung. Chẳng hạn, một đường dân cư thường được giữ lại, nhưng thẻ \texttt{foot=no} khiến đường bị loại. Với đường có \texttt{access=private}, chương trình chỉ giữ khi có chỉ dẫn riêng cho phép người đi bộ. Các đường đang xây dựng, đường mới ở giai đoạn quy hoạch, vùng được biểu diễn bằng đường khép kín có thẻ \texttt{area=yes} và đoạn có chiều dài bằng 0 cũng bị loại.
+
+\begin{table}[htbp]
+\centering
+\caption{Số đối tượng đường theo thẻ \texttt{highway} trước và sau khi lọc}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Loại đường & Ban đầu & Giữ lại & Loại bỏ\\
+\midrule
+Đường dân cư (\texttt{residential}) & 117.113 & 116.992 & 121\\
+Đường phục vụ (\texttt{service}) & 87.695 & 87.104 & 591\\
+Đường đi bộ (\texttt{footway}) & 11.360 & 11.328 & 32\\
+Các loại còn lại & 32.739 & 27.017 & 5.722\\
+\midrule
+Tổng & 248.907 & 242.441 & 6.466\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Riêng nhóm \texttt{service} chiếm gần 36\% số đối tượng được giữ. Nhóm này có thể gồm đường vào khuôn viên hoặc lối đi nội bộ. Loại bỏ toàn bộ nhóm này có thể làm mất các đoạn kết nối đến cổng trường; ngược lại, giữ các đường nội bộ thiếu thông tin hạn chế tiếp cận có thể tạo ra hành trình qua khu vực không được phép vào. Đây là một nguồn sai số của mạng đi bộ tại những nơi thông tin về quyền sử dụng đường còn thiếu.
+
+Sau bước lọc, lớp đường còn 242.441 đối tượng hình học. Số cạnh của đồ thị phụ thuộc vào cách tách đường tại các nút giao và cách biểu diễn chiều đi. Một đường đi qua ba giao lộ có thể tạo nhiều cạnh. Ngược lại, ở nơi cầu vượt cắt đường bên dưới trên bản đồ, người đi bộ chỉ chuyển được giữa hai đường nếu có lối nối. Nếu tạo nút ở mọi giao điểm hình học, đồ thị có thể chứa các kết nối không tồn tại trong thực tế.
+
+
+\subsection{Đối chiếu dữ liệu dịch vụ tại bốn phường}
+
+\subsubsection{Phạm vi và cách chọn mẫu}
+
+Bốn phường được chọn có chủ đích để khảo sát dữ liệu tại những khu vực khác nhau của TP.HCM. Bến Thành nằm ở khu trung tâm, Bình Tân ở phía tây, Dĩ An thuộc địa bàn Bình Dương trước sắp xếp và Vũng Tàu thuộc địa bàn Bà Rịa -- Vũng Tàu trước sắp xếp. Mỗi phường là một phạm vi đối chiếu độc lập. Việc lựa chọn có chủ đích cho phép khảo sát sự khác biệt về cách ghi tên và biểu diễn cơ sở giữa các địa bàn, nhưng không tạo thành mẫu ngẫu nhiên đại diện cho toàn bộ 168 đơn vị.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.80\linewidth]{Images/report/sample.pdf}
+\caption{Vị trí bốn phường trong phạm vi nghiên cứu. Côn Đảo được trình bày trong khung riêng với tỷ lệ khác.}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Danh sách rà soát trước và sau khi lọc cấp học}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Phường & Công viên & Trường các cấp & Trường tiểu học\\
+\midrule
+Bến Thành & 3 & 22 & 7\\
+Bình Tân & 7 & 28 & 6\\
+Dĩ An & 15 & 33 & 12\\
+Vũng Tàu & 17 & 21 & 10\\
+\midrule
+Tổng & 42 & 104 & 35\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Danh sách ban đầu có 146 bản ghi, gồm 42 công viên và 104 trường các cấp. Sau khi lọc cấp học, 35 trong 104 bản ghi trường học được chọn. Như vậy, tập dùng để đánh giá trực tiếp kết quả lọc gồm 77 bản ghi. Việc giữ 69 bản ghi trường còn lại trong bảng đối chiếu giúp phát hiện các tên trường mà bộ lọc có thể bỏ qua.
+
+Mỗi bản ghi có một mã ngắn để đối chiếu bảng và dữ liệu vị trí. Chẳng hạn, BE-S04 là một bản ghi trường học ở Bến Thành, còn DA-P01 là một bản ghi công viên ở Dĩ An. Mã OSM gốc được lưu song song để truy ngược về đối tượng nguồn. Các điểm cùng loại cách nhau dưới 60~m được đánh dấu để kiểm tra khả năng trùng lặp bản ghi. Đây là khoảng cách giữa hai điểm đại diện trên bản đồ, không phải ngưỡng đi bộ của người dân.
+
+\subsubsection{Đối chiếu tên trường với danh mục giáo dục}
+
+Danh sách tham chiếu gồm 33 tên trường lấy từ các danh mục của ngành giáo dục tại bốn phường \cite{eduSample}. Chương trình chuyển tên về chữ thường, chuẩn hóa cách mã hóa dấu tiếng Việt và bỏ phần chỉ cấp học ở đầu tên. Chẳng hạn, “Trường Tiểu học Nguyễn Huệ” và “TH Nguyễn Huệ” đều cho tên chuẩn hóa “Nguyễn Huệ”. Một tên trong danh mục được xem là khớp nếu có ít nhất một bản ghi cùng phường mang tên đã chuẩn hóa giống hệt.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả ghép tên trường trước khi áp dụng nhãn thủ công}
+\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\toprule
+Phường & Tên tham chiếu & Khớp tên & Tên chưa khớp\\
+\midrule
+Bến Thành & 6 & 6 & Không có\\
+Bình Tân & 6 & 5 & Kim Đồng\\
+Dĩ An & 11 & 8 & Việt Mỹ, Quê Hương, Dĩ An\\
+Vũng Tàu & 10 & 8 & Việt Mỹ, Việt Anh\\
+\midrule
+Tổng & 33 & 27 & 6 trường hợp\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Có 27 trong 33 tên tham chiếu khớp với ít nhất một bản ghi. Sáu trường hợp chưa khớp có thể do khác cách ghi tên, do trường nằm ngoài tập đã lọc hoặc do OSM chưa có đối tượng tương ứng. Vì phép ghép chỉ xét tên trong từng phường, kết quả này chưa xác nhận sáu cơ sở bị thiếu. Chẳng hạn, tên Việt Mỹ xuất hiện trong cả hai danh mục của Dĩ An và Vũng Tàu. Một kết quả trùng tên ở địa bàn khác không đủ để ghép hai cơ sở.
+
+Hai hình~\ref{fig:c4-be-bi} và~\ref{fig:c4-da-vt} thể hiện 73 điểm dịch vụ được giữ lại tại bốn phường. Nét gạch chéo và các chấm nhỏ biểu diễn khuôn viên công viên và trường học có dữ liệu đa giác. Nền màu tổng hợp trọng số của các tâm ô dân số trong phường theo lưới vuông cạnh 250~m để minh họa phân bố dân cư. Phép tính khoảng cách vẫn dùng tâm ô gốc. Các khung có tỷ lệ riêng để thể hiện rõ mạng đường của từng phường.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{Images/report/wards0.pdf}
+
+\caption{Mạng đường và điểm dịch vụ của bản v1 tại Bến Thành và Bình Tân.}
+\label{fig:c4-be-bi}
+\end{figure}
+
+Tại Bến Thành, sáu tên trường trong danh mục đều tìm thấy trong bảy bản ghi. Hai điểm BE-S04 và BE-S07 trong bảng đối chiếu cùng mang tên Trường Tiểu học Khai Minh. Nhà trường công bố hai cơ sở tại 44 Phó Đức Chính và 15 Lê Công Kiều \cite{khaiMinhSites}. Nếu chỉ giữ một dòng cho mỗi tên, chương trình sẽ mất một vị trí có thể là điểm đến riêng. Từ góc độ tìm đường, địa chỉ và vị trí cổng quyết định quãng đường của người dân.
+
+Bình Tân có sáu bản ghi và danh mục cũng có sáu tên trường, nhưng chỉ năm tên khớp nhau. Trường hợp này cho thấy so sánh tổng số trường giữa hai nguồn có thể che mất sai khác ở từng địa điểm. Với công viên, việc đối chiếu bằng tên còn khó hơn vì 24 trong 42 bản ghi của bốn phường không có tên.
+
+\subsubsection{Phân biệt các địa điểm gần nhau}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{Images/report/wards2.pdf}
+
+\caption{Mạng đường và điểm dịch vụ của bản v1 tại Dĩ An và Vũng Tàu. Các điểm sát nhau có thể trùng ký hiệu.}
+\label{fig:c4-da-vt}
+\end{figure}
+
+Ở Dĩ An, DA-S01 và DA-S08 đều có cụm “Phan Chu Trinh” trong tên và hai điểm đại diện cách nhau dưới 60~m. Người rà soát giữ DA-S01 và loại DA-S08. Cũng tại Dĩ An, DA-P02 và DA-P03 là hai bản ghi công viên không có tên, cách nhau dưới 60~m. Cả hai đều được đánh dấu giữ lại. Hai trường hợp này cho thấy khoảng cách nhỏ giữa các điểm đại diện chỉ là dấu hiệu để rà soát, chưa đủ để quyết định hợp nhất bản ghi.
+
+Một trường hợp khác là DA-P01. Bản ghi này mang thẻ công viên nhưng tên lại mô tả một doanh nghiệp sửa chữa và mua bán xe nâng. Bộ lọc theo thẻ đưa đối tượng vào danh sách ban đầu, sau đó người rà soát đánh dấu loại. Sự mâu thuẫn giữa tên và loại đối tượng giúp phát hiện trường hợp đáng ngờ ngay cả khi chưa có danh mục công viên đầy đủ.
+
+\subsubsection{Cố định dữ liệu đầu vào cho các phép đo}
+
+Đồ án sử dụng phiên bản dữ liệu ngày 17/12/2026, ký hiệu v1. Mỗi bản ghi được giữ lại cung cấp một điểm đại diện thuộc nhóm công viên hoặc trường tiểu học. Khi hai điểm nằm gần nhau, chương trình vẫn giữ mã riêng của từng điểm để các phương án chia nguồn có cùng đầu vào. Trong bước tổng hợp, một ô dân cư chỉ đóng góp trọng số một lần cho mỗi nhóm dịch vụ, kể cả khi từ ô đó có thể đi tới nhiều điểm trong ngưỡng khảo sát.
+
+Để so sánh các phương án xử lý, chương trình cố định mạng đường, thứ tự đỉnh và các điểm đã gắn vào mạng. Bản tuần tự tạo kết quả đối chứng cho từng ô. Bản song song chia các nguồn thành nhiều nhóm, tìm đường riêng cho từng nhóm rồi lấy khoảng cách nhỏ nhất tại mỗi đỉnh. Việc kiểm tra ở cấp ô giúp phát hiện sai lệch mà tổng dân số của cả phường có thể che khuất.
+
+Đối với trường học, phép kiểm tra không gian cho thấy điểm DA-S01 nằm trong đa giác DA-S08. Cả hai đều mang tên Phan Chu Trinh. Kết quả này phù hợp với quyết định chỉ giữ DA-S01 trong danh sách điểm đến. Mã đa giác DA-S08 vẫn được liên kết với điểm để tra cứu khuôn viên. Với DA-S11, việc loại điểm dựa trên nhãn thủ công. Chỉ riêng lỗi chính tả trong tên trường chưa đủ để kết luận trường đã ngừng hoạt động.
+
+Trong sáu tên chưa khớp ở phía danh mục, Trường Tiểu học Kim Đồng công bố địa chỉ 101 Liên khu 4-5, phường Bình Tân \cite{c4kimdong}. Địa chỉ xác nhận tên trường và địa bàn nhưng chưa cho biết tọa độ cổng. Ở Dĩ An, danh mục ghi “Dĩ An”, “Dĩ An B” và “Dĩ An C”, còn OSM ghi “Dĩ An A”, “Dĩ An B” và “Dĩ An C” \cite{eduSample}. Phiên bản v1 giữ DA-S09 với tên Dĩ An A, đồng thời ghi nhận khả năng điểm này tương ứng với trường Dĩ An trong danh mục. Tự động bỏ hậu tố A, B, C sẽ làm ba tên khác nhau trở thành một.
+
+Hai tên Việt Mỹ và Quê Hương tại Dĩ An cùng hai tên Việt Mỹ và Việt Anh tại Vũng Tàu có trong danh mục giáo dục tương ứng \cite{eduSample}. Cả bốn trường hợp đều chưa ghép được với vị trí đủ tin cậy trong tập bản ghi. Sáu tên chưa khớp được lưu riêng cùng nguồn tra cứu. Nếu đặt một trường tại tâm phường chỉ vì biết trường thuộc phường đó, mọi quãng đường đến trường sẽ được tính từ một tọa độ giả định. Vì lý do này, bản v1 không tạo thêm điểm từ tên trường.
+
+Để đo mức độ khớp giữa hai danh sách, gọi $S$ là tập các cặp (phường, tên trường đã chuẩn hóa) trong OSM và $R$ là tập tương ứng trong danh mục tham chiếu. Một tên xuất hiện ở hai phường tạo hai cặp khác nhau. Hai khuôn viên cùng tên trong một phường chỉ tạo một cặp khi so tên, nhưng vẫn giữ hai vị trí khi tìm đường. Chẳng hạn, hai đa giác cùng mang tên Thắng Nhì ở Vũng Tàu có khoảng cách ngắn nhất giữa hai khuôn viên khoảng 422~m. Gộp chúng thành một điểm vì trùng tên sẽ làm mất thông tin vị trí.
+
+\begin{equation}
+P_{\mathrm{name}}=\frac{|S\cap R|}{|S|},\qquad
+R_{\mathrm{name}}=\frac{|S\cap R|}{|R|}.
+\end{equation}
+Chỉ số thứ nhất đo tỷ lệ tên OSM xuất hiện trong danh mục. Chỉ số thứ hai đo tỷ lệ tên trong danh mục tìm thấy ở OSM. Hai chỉ số này lần lượt tương ứng với độ chính xác (\textit{precision}) và độ bao phủ (\textit{recall}) của phép ghép tên trong phạm vi bốn phường; không phải độ chính xác vị trí cơ sở.
+
+\begin{table}[htbp]
+\centering
+\caption{Mức độ khớp tên trường trên cả bốn phường trước và sau hiệu chỉnh}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Phiên bản & Tên OSM & Tên tham chiếu & Khớp & $P_{\mathrm{name}}$ & $R_{\mathrm{name}}$\\
+\midrule
+Ban đầu & 33 & 33 & 27 & 81,82\% & 81,82\%\\
+Sau hiệu chỉnh & 31 & 33 & 27 & 87,10\% & 81,82\%\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Ban đầu, 35 điểm trường cho 33 tên phân biệt theo phường do Khai Minh và Thắng Nhì cùng có hai vị trí mỗi trường. Hai bản ghi bị loại tại Dĩ An đều có tên không khớp danh mục. Vì vậy, tử số vẫn là 27 trong khi số tên OSM giảm từ 33 xuống 31. Tỷ lệ khớp tăng do mẫu số giảm. Phép hiệu chỉnh chưa tìm thêm được trường nào trong sáu tên còn thiếu. Bốn tên OSM chưa khớp theo chiều ngược lại là Trí Tuệ Việt, Phan Chu Trinh, Dĩ An A và Sao Mai. Việc không tìm thấy tên tương ứng trong danh mục tham chiếu chưa đủ căn cứ để loại bỏ các điểm này.
+
+\subsubsection{Kiểm tra hình học và tên công viên}
+
+Trong 42 bản ghi công viên có 40 đa giác và hai điểm. Hai điểm là DA-P01 đã bị loại trong lần rà soát thủ công và VT-P01 mang tên Vung Tau Hash House Harriers. Trang giới thiệu của Vung Tau Hash House Harriers mô tả hoạt động của một nhóm chạy bộ \cite{c4vth}. Vì tên này nhận diện một tổ chức và bản ghi không mô tả khuôn viên công viên, bản v1 loại VT-P01 khỏi danh sách điểm đến. Quyết định này chỉ áp dụng cho đối tượng OSM nói trên, không loại các công viên khác gần vị trí đó.
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả hiệu chỉnh bản ghi ứng viên tại bốn phường}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Công viên} & \multicolumn{2}{c}{Trường tiểu học}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Phường & Ban đầu & Bản v1 & Ban đầu & Bản v1\\
+\midrule
+Bến Thành & 3 & 3 & 7 & 7\\
+Bình Tân & 7 & 7 & 6 & 6\\
+Dĩ An & 15 & 14 & 12 & 10\\
+Vũng Tàu & 17 & 16 & 10 & 10\\
+\midrule
+Tổng & 42 & 40 & 35 & 33\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Hai đa giác DA-P02 và DA-P03 không chồng lấn, cách nhau khoảng 32,6~m tại vị trí gần nhất. Tại Vũng Tàu, khoảng cách tương ứng giữa VT-P07 và VT-P08 là 11,9~m. Cả hai cặp được giữ riêng. Khoảng cách nhỏ có thể xuất hiện giữa hai khu đất khác nhau hoặc giữa hai phần của cùng một công viên. Hình học giúp phân biệt các khu đất nhưng chưa cho biết chúng có chung đơn vị quản lý hay người dân có được vào tự do hay không.
+
+Sau hiệu chỉnh, 73 trong 77 bản ghi được giữ lại. Con số 73 phản ánh kích thước tập dữ liệu ở bốn phường. Chưa có danh mục công viên độc lập đủ để tính số công viên bị bỏ sót. Vì thế, kết quả ghép tên trường và kiểm tra hình học công viên được trình bày riêng, không gộp thành một tỷ lệ chính xác chung cho hai loại dịch vụ.
+
+\subsection{Dữ liệu đầu vào cho xử lý tuần tự và song song}
+
+\subsubsection{Quy mô và cách lưu trữ}
+
+Sau khi loại ba bản ghi theo nhãn thủ công và một bản ghi theo nguồn đối chiếu bổ sung, tập dịch vụ trong vùng tìm kiếm giảm từ 1.891 xuống 1.887 bản ghi. Trong số các bản ghi còn lại, 1.831 điểm đại diện nằm trong TP.HCM. Có 33 bản ghi công viên và 23 bản ghi trường học ở ngoài ranh thành phố.
+
+\begin{table}[htbp]
+\centering
+\caption{Số bản ghi dịch vụ trước và sau khi loại các bản ghi bị đánh dấu sai}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Trong TP.HCM} & \multicolumn{2}{c}{Gồm vùng đệm}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Loại dịch vụ & Trước & Sau & Trước & Sau\\
+\midrule
+Công viên & 1.107 & 1.105 & 1.140 & 1.138\\
+Trường tiểu học & 728 & 726 & 751 & 749\\
+\midrule
+Tổng & 1.835 & 1.831 & 1.891 & 1.887\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Hai bản ghi công viên bị loại là DA-P01 và VT-P01, đều có thông tin giờ hoạt động. Vì thế, số công viên có dữ liệu giờ giảm từ 25 xuống 23 trong 1.138 bản ghi. Số trường có lịch vẫn là 2 trong 749 bản ghi. Một công viên ghi \texttt{forever}, không đủ căn cứ để quy thành mở cả ngày. Có 24/1.887 bản ghi (1,27\%) có thông tin giờ hoạt động có thể diễn giải, trong đó 17 công viên ghi \texttt{24/7}.
+
+Khi đếm theo vị trí điểm đại diện sau rà soát, 37 trong 168 đơn vị không có bản ghi công viên và 13 đơn vị không có điểm trường tiểu học. Các con số này chỉ mô tả sự phân bố của dữ liệu OSM trong từng ranh hành chính. Một người sống ở phường không có bản ghi công viên vẫn có thể đi bộ đến công viên của phường bên cạnh. Do đó, số cơ sở trong phường và tỷ lệ người dân tiếp cận được dịch vụ là hai đại lượng khác nhau.
+
+Bảng dân cư lưu mã ô, mã địa bàn, tọa độ và hai trọng số. Bảng dịch vụ lưu mã OSM, loại dịch vụ, điểm đại diện và trạng thái rà soát. Phụ lục~\ref{sec:reproduce} nêu các tệp và quy trình tái lập.
+
+Cả phiên bản tuần tự và song song đều sử dụng cùng tập dữ liệu sau lọc. Mã ô xác định nơi xuất phát, mã OSM xác định đối tượng bản đồ, còn mã địa bàn cho biết kết quả được cộng vào đâu. Trong trường hợp nhiều đối tượng OSM cùng mô tả một khuôn viên, mã OSM không thể thay thế mã định danh của cơ sở dịch vụ.
+
+\subsubsection{Khối lượng tính toán theo địa bàn}
+
+Nếu ghép lần lượt từng tâm ô có dân số dương với từng bản ghi dịch vụ trong vùng tìm kiếm, số cặp tạo ra là
+\[
+468\,877 \times (1\,138+749)=884\,770\,899.
+\]
+Đây là số cặp điểm và bản ghi trước khi xét khoảng cách. Một địa điểm có thể có nhiều cổng. Mặt khác, chương trình có thể loại ngay những cặp ở quá xa nhau mà không phải tìm đường trên đồ thị. Vì vậy, con số trên không phải số lần chạy thuật toán tìm đường.
+
+Khoảng cách thẳng tới cổng là cận dưới của quãng đường đi bộ tới cổng đó. Tuy nhiên, khoảng cách thẳng tới điểm đại diện bên trong một công viên có thể lớn hơn khoảng cách tới cổng gần nhất. Do đó, loại một cặp dựa trên điểm đại diện chỉ có ý nghĩa trong mô hình sử dụng chính điểm đó làm đích.
+
+\begin{table}[htbp]
+\centering
+\caption{Số điểm xuất phát và trọng số dân số tại một số đơn vị hành chính}
+\label{tab:c4-work}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Đơn vị & Ô có dân số dương & Dân số ước tính & Trẻ 5--9 tuổi\\
+\midrule
+Bàn Cờ & 115 & 49.425 & 2.871\\
+Bến Thành & 218 & 46.032 & 2.674\\
+Bình Tân & 1.331 & 131.001 & 7.611\\
+Vũng Tàu & 1.467 & 90.051 & 6.586\\
+Dĩ An & 2.859 & 284.491 & 17.291\\
+Phú Giáo & 10.886 & 40.007 & 2.440\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Bảng~\ref{tab:c4-work} so sánh bốn phường được rà soát dữ liệu với hai địa bàn có số ô mang trọng số dân số dương thấp nhất và cao nhất trong 168 đơn vị. Dân số được làm tròn sau khi cộng trọng số tại từng địa bàn. Ở Bàn Cờ, 115 điểm xuất phát đại diện cho khoảng 49.425 người. Phú Giáo có ít người hơn nhưng số điểm xuất phát lại gấp khoảng 94,7 lần. Mỗi ô có dân số dương chỉ tạo một điểm xuất phát. Do đó, một khu dân cư đông người trên diện tích nhỏ có thể tạo ít điểm hơn một địa bàn thưa dân nhưng trải rộng.
+
+Nếu giao cho mỗi tiến trình một số phường, xã bằng nhau, tiến trình nhận Phú Giáo có thể phải xử lý nhiều điểm hơn hẳn tiến trình nhận Bàn Cờ. Tuy nhiên, chênh lệch 94,7 lần về số điểm không có nghĩa thời gian chạy cũng chênh lệch tương ứng. Chi phí tại một điểm còn phụ thuộc vào số cổng ở gần và số cạnh mà thuật toán duyệt. Số điểm xuất phát là đại lượng có thể đếm trước khi phân việc, còn thời gian xử lý phụ thuộc vào cả cấu trúc mạng.
+
+\subsubsection{Đối chiếu kết quả giữa hai cách xử lý}
+
+Khóa đối chiếu gồm mã ô và loại dịch vụ $(i,c)$. Khi xét lịch, khóa bổ sung thời điểm $t$. Hai bản được so sánh ở cùng một ngưỡng.
+
+Các sai lệch phân loại giữa hai ô có cùng trọng số có thể bù trừ lẫn nhau, khiến tổng trọng số theo địa bàn không thay đổi. Vì thế, chương trình đối chiếu từng ô trước khi so sánh các tổng.
+
+\begin{table}[htbp]
+\centering
+\caption{Các điều kiện kiểm tra tính nhất quán của kết quả}
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}X@{}}
+\toprule
+Đại lượng & Điều kiện và ý nghĩa\\
+\midrule
+Mã ô & Mỗi ô đầu vào xuất hiện đúng một lần trong kết quả của một loại dịch vụ tại một thời điểm, kể cả khi ô nằm sát ranh phân vùng.\\
+Khoảng cách & Hai phiên bản dùng cùng chiều đi và hai đoạn nối. Đường dài đúng 500~m được chấp nhận khi ngưỡng là 500~m.\\
+Ngưỡng đi bộ & Khi chỉ tăng ngưỡng, mọi điểm đã tiếp cận được vẫn phải tiếp cận được.\\
+Lịch hoạt động & Nếu chỉ đóng thêm một cổng, không điểm nào có thể chuyển từ thiếu sang tiếp cận được.\\
+Dân số & Tổng trọng số của ba nhóm trạng thái bằng tổng trọng số đầu vào cho cùng loại dịch vụ và địa bàn, trong giới hạn sai số do tính toán số thực.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\subsection{Tổng kết chương}
+
+Sau hiệu chỉnh, dữ liệu đầu vào gồm 468.877 tâm ô dân số, 1.887 bản ghi dịch vụ và 242.441 đối tượng đường. Trong số các bản ghi dịch vụ, chỉ 24 bản ghi có thông tin giờ hoạt động có thể diễn giải. Các tập dữ liệu này là đầu vào cho thuật toán tìm đường và phương pháp phân chia tác vụ được trình bày trong Chương~5.

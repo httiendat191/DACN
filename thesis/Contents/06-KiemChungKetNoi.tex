@@ -1,0 +1,26 @@
+Khi đối chiếu 242.441 đối tượng đường với mã nút OSM, chương trình phát hiện hai trường hợp mạng đối chứng bị giảm số đỉnh do gộp các nút trùng tọa độ. Mạng theo mã OSM có 2.766 thành phần liên thông, trong đó thành phần lớn nhất chứa 927.906 nút. Chương trình giữ cả các thành phần nhỏ vì người dân vẫn có thể đi tới một cơ sở trên cùng thành phần. Khi đối chiếu với Apache Sedona trên 128 điểm dân cư, 128 điểm dịch vụ và một trường hợp hình học biết trước kết quả, sai khác lớn nhất của khoảng cách từ điểm tới đoạn đường nhỏ hơn $10^{-12}$~m.
+
+\begin{table}[htbp]
+\centering
+\caption{Ảnh hưởng của vị trí nối đến số ô chưa nối và tỷ lệ tiếp cận được ở 500~m.}
+\label{tab:c6-snap}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Chỉ tiêu} & \textbf{Nối vào đỉnh} & \textbf{Nối vào cạnh}\\
+\midrule
+Số ô dân cư chưa nối & 140.087 & 118.946\\
+Số điểm công viên chưa nối & 9 & 4\\
+Số điểm trường chưa nối & 14 & 3\\
+Tỷ lệ toàn dân tiếp cận được công viên & 18,99\% & 19,77\%\\
+Tỷ lệ trẻ 5--9 tuổi tiếp cận được trường & 21,62\% & 22,87\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Việc chuyển từ gắn điểm vào đỉnh sang gắn điểm vào cạnh giúp kết nối thêm 21.141 tâm ô vào mạng. Trong nhóm này, 21.049 ô thiếu tiếp cận công viên và 92 ô tiếp cận được. Ngoài ra, 140 tâm ô đã nối được theo cả hai phương pháp, nhưng trạng thái tiếp cận trước đó chưa xác định do có điểm công viên chưa nối ở gần. Khi gắn lại cả hai đầu hành trình, 81 ô trong nhóm này chuyển sang thiếu tiếp cận và 59 ô chuyển sang tiếp cận được.
+
+Tổng số ô chuyển từ trạng thái chưa xác định sang tiếp cận được hoặc thiếu tiếp cận công viên là $(21.049+81)+(92+59)=21.281$. Trong đó 21.130 ô thiếu tiếp cận và 151 ô tiếp cận được. Theo chiều ngược lại, một ô chuyển từ tiếp cận được sang chưa xác định. Số ô chưa xác định giảm ròng 21.280.
+
+Để tách ảnh hưởng của hai đầu hành trình, chương trình thay cách nối ở từng đầu. Nếu chỉ chuyển tâm ô sang nối cạnh và giữ điểm công viên tại đỉnh, tổng trọng số dân số tiếp cận được tăng từ khoảng 2.525.910 lên 2.605.000 người. Nếu chỉ thay cách nối ở phía công viên, kết quả là 2.555.177 người. Khi thay cả hai đầu, kết quả đạt 2.629.623 người. Không thể cộng trực tiếp hai phần tăng riêng lẻ vì cả hai đoạn nối cùng tham gia vào một điều kiện về tổng quãng đường.
+
+Ở chiều ngược lại, 662 ô chuyển từ tiếp cận được sang thiếu tiếp cận công viên. Điểm chiếu gần nhất có thể nằm trên một nhánh đường khác với đỉnh gần nhất. Khi đó, đoạn nối ngắn hơn nhưng phần đường phải đi trên mạng có thể dài hơn. Kết quả trong Bảng~\ref{tab:c6-snap} cho thấy mô hình nhạy với cách nối. Để xác định phương pháp gắn điểm nào phù hợp hơn với thực tế tại những ô thay đổi trạng thái, cần đối chiếu lối đi và vị trí cổng.

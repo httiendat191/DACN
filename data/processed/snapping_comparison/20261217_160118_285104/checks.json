@@ -1,0 +1,14 @@
+{
+  "spark": "3.5.5",
+  "sedona": "1.7.2",
+  "java": "17.0.9",
+  "master": "local[4]",
+  "checked": 257,
+  "max_error_m": 7.105427357601002e-15,
+  "baseline": "20261217_160027_389859",
+  "python": "3.11.18",
+  "snap_m": 100,
+  "limit_m": 500,
+  "samples_seed": 42,
+  "checks": "PASS"
+}

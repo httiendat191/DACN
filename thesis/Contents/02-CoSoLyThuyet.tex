@@ -1,0 +1,279 @@
+\section{Cơ sở lý thuyết}
+\label{sec:ch2-theory}
+\subsection{Biểu diễn dữ liệu địa lý}
+\subsubsection{Đối tượng rời rạc và lưới dân số}
+Trong hệ thống thông tin địa lý (\textit{geographic information system}, GIS), một đối tượng có vị trí, hình học và thuộc tính mô tả \cite{longley2015}. Mã đối tượng giúp theo dõi một bản ghi qua nhiều phép biến đổi. Chẳng hạn, khi chuyển khuôn viên trường thành một điểm đại diện (\textit{representative point}), chương trình vẫn lưu mã OSM để tra lại đa giác ban đầu.
+
+Dữ liệu vector (\textit{vector}) biểu diễn một đối tượng bằng điểm, đường hoặc đa giác. Dữ liệu raster (dạng lưới) chia miền quan sát thành các ô. Hình~\ref{fig:ch2-vector-raster} minh họa hai cách mô tả cùng một không gian. Đồ án kết hợp cả hai khi dùng tâm ô làm nơi xuất phát và các đoạn đường làm mạng di chuyển.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,scale=.85]
+\draw[gray] (0,0) rectangle (5,2.7);
+\filldraw[fill=green!15,draw=green!50!black] (.4,.4)--(1.1,2.1)--(3.5,2.4)--(4.4,1.1)--(3,.3)--cycle;
+\draw[orange!80!black,thick] (.2,2.4)--(2,1.4)--(4.7,.6);
+\foreach \x/\y in {1.3/1,2.4/2,3.6/.9}{\fill[blue] (\x,\y) circle(2.5pt);}
+\node[below] at (2.5,0){Vector: điểm, đường, vùng};
+\foreach \x in {0,...,9}{\foreach \y in {0,...,5}{\pgfmathtruncatemacro\v{15+8*mod(3*\x+2*\y,9)}\fill[blue!\v] (6+.5*\x,.45*\y) rectangle ++(.5,.45);}}
+\draw[white,step=.5] (6,0) grid (11,2.5);
+\foreach \y in {0,...,6}{\draw[white] (6,.45*\y)--(11,.45*\y);}
+\draw[gray] (6,0) rectangle (11,2.7);
+\node[below] at (8.5,0){Raster: giá trị theo ô lưới};
+\end{tikzpicture}
+\caption{Hai mô hình biểu diễn dữ liệu địa lý (minh họa của tác giả).}
+\label{fig:ch2-vector-raster}
+\end{figure}
+
+\begin{table}[htbp]\centering\small
+\caption{Vai trò của các lớp dữ liệu trong mô hình}
+\begin{tabularx}{\linewidth}{@{}llX@{}}\toprule
+Lớp & Hình học & Đại lượng sử dụng\\\midrule
+Địa giới & Đa giác & Mã đơn vị chứa tâm ô, dùng để tổng hợp.\\
+Dân số & Lưới & Số người ước tính trong ô và số trẻ 5--9 tuổi.\\
+Đường đi bộ & Đường gấp khúc & Thứ tự nút đường và độ dài giữa hai nút liên tiếp.\\
+Dịch vụ & Điểm hoặc đa giác & Vị trí đại diện, nhóm dịch vụ và lịch nếu có.\\\bottomrule
+\end{tabularx}\end{table}
+
+Lớp dân số (\textit{population counts}) của WorldPop biểu diễn số người ước tính trong từng ô \cite{worldpop}. Tổng trọng số các ô được gán cho một địa bàn là dân số ước tính của địa bàn đó. Nếu dữ liệu đầu vào biểu diễn mật độ dân số thay vì số người, cần nhân mật độ với diện tích tương ứng trước khi cộng. Việc đại diện mỗi ô bằng tâm ô là một phép xấp xỉ về vị trí cư trú. Hai hộ ở hai đầu ô được gán cùng vị trí xuất phát dù có thể sử dụng hai ngõ khác nhau.
+
+\subsubsection{Hệ tham chiếu tọa độ và đơn vị đo}
+Hệ tham chiếu tọa độ (\textit{coordinate reference system}, CRS) xác định cách diễn giải tọa độ. Phép gán tâm ô sử dụng lưới gốc để tránh thay đổi trọng số khi lấy mẫu lại. Phép đo độ dài và tạo vùng đệm sử dụng WGS~84 / UTM 48 Bắc, mã EPSG:32648 \cite{epsg32648}. Vùng tìm kiếm sau khi thêm đệm có kinh độ từ khoảng $106{,}07^\circ$ đến $107{,}59^\circ$ Đông, nằm trong múi từ $102^\circ$ đến $108^\circ$ Đông.
+
+Với hai điểm $P=(x_1,y_1)$, $Q=(x_2,y_2)$ trong hệ phẳng đã chọn, khoảng cách thẳng là $\|P-Q\|_2=\sqrt{(x_1-x_2)^2+(y_1-y_2)^2}$. Chiều dài của mọi đường gấp khúc nối $P$ với $Q$ đều lớn hơn hoặc bằng khoảng cách này. Đó là cơ sở để loại một cơ sở quá xa ngay cả khi chưa biết đường đi tới nó. Chiều ngược lại không đúng, như tình huống qua cầu ở Hình~\ref{fig:intro-distance}.
+
+\subsection{Truy vấn và tổng hợp không gian}
+\subsubsection{Chỉ mục và phép nối không gian}
+Chỉ mục không gian (\textit{spatial index}) thu hẹp phạm vi tìm kiếm. Chẳng hạn, cây R (\textit{R-tree}) tổ chức các vùng bao theo cấp \cite{guttman1984}. Nếu hình chữ nhật bao nhỏ nhất (\textit{minimum bounding rectangle}, MBR) của một phường không chứa điểm đang xét thì phường đó không chứa điểm. Tuy nhiên, điểm nằm trong hình chữ nhật vẫn có thể nằm ngoài đa giác, nhất là với đường ranh lõm hoặc đa giác có lỗ.
+
+Cho hai tập đối tượng $A$, $B$ và quan hệ hình học $\theta$, phép nối không gian trả về tập
+\begin{equation}
+J_\theta(A,B)=\{(a,b)\in A\times B:\theta(a,b)\}.
+\end{equation}
+Phương pháp lọc và kiểm tra chính xác (\textit{filter and refine}) \cite{brinkhoff1993} tách chi phí tìm các cặp có khả năng thỏa điều kiện khỏi chi phí xác định quan hệ hình học. Chẳng hạn, nếu hai đa giác có phần biên chung, phép kiểm tra bao gồm biên có thể trả về hai cặp cho một điểm. Khi tính dân số, cùng một mã ô chỉ được tính một lần.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,scale=.9,every node/.style={transform shape}]
+\node[draw,rounded corners,minimum width=2.4cm,minimum height=1cm,align=center] (a) at (0,0){Hai tập\\$A$, $B$};
+\node[draw,rounded corners,fill=blue!8,minimum width=2.6cm,minimum height=1cm,align=center] (b) at (3.2,0){Filter\\MBR/chỉ mục};
+\node[draw,rounded corners,fill=orange!10,minimum width=2.6cm,minimum height=1cm,align=center] (c) at (6.5,0){Refine\\vị từ $\theta$};
+\node[draw,rounded corners,minimum width=2.2cm,minimum height=1cm,align=center] (d) at (9.7,0){Kết quả\\$J_\theta$};
+\draw[->] (a)--(b);\draw[->] (b)--(c);\draw[->] (c)--(d);
+\node[below] at (4.85,-.55){Cặp ứng viên};
+\end{tikzpicture}
+\caption{Hai bước lọc và kiểm tra chính xác trong phép nối không gian.}
+\label{fig:ch2-filter}
+\end{figure}
+
+\subsubsection{Gắn điểm vào mạng và tìm láng giềng gần nhất}
+Truy vấn láng giềng gần nhất (\textit{nearest neighbour}) tìm đối tượng có khoảng cách nhỏ nhất tới điểm truy vấn. Nếu tìm kiếm trên tập đỉnh của mạng đường, điểm được chọn luôn là một đỉnh có sẵn. Khi tập tìm kiếm gồm các đoạn, hình chiếu có thể nằm giữa hai đầu mút. Vì mỗi đầu mút thuộc đoạn tương ứng, khoảng cách tới đoạn gần nhất không lớn hơn khoảng cách tới đỉnh gần nhất trên tập đoạn đó.
+
+Nếu nhiều đoạn cách điểm một khoảng như nhau, việc chọn đoạn nào có thể làm thay đổi đường đi tiếp theo. Đồ án chọn đoạn có chỉ số nhỏ nhất trong thứ tự cạnh cố định. Quy tắc này giúp tái lập kết quả, song không xác nhận rằng người đi bộ có thể băng qua mọi rào cản giữa điểm và đoạn.
+
+\subsubsection{Tổng hợp theo trọng số}
+Phép tổng hợp không gian (\textit{spatial aggregation}) chuyển kết quả ở từng điểm thành chỉ tiêu theo vùng. Gọi $I_z$ là tập ô thuộc vùng $z$, $p_{ic}$ là trọng số của ô $i$ đối với dịch vụ $c$ và $Y_{zc}$ là tập con tiếp cận được. Khi mẫu số dương, chỉ số $C_{zc}$ biểu thị tỷ lệ dân số có khả năng tiếp cận dịch vụ:
+\begin{equation}
+ C_{zc}=\frac{\sum_{i\in Y_{zc}}p_{ic}}{\sum_{i\in I_z}p_{ic}}.
+\end{equation}
+Nếu một vùng có 20 trong 100 người và vùng kia có 360 trong 900 người đạt ngưỡng, tỷ lệ gộp là $380/1\,000=38\%$. Trung bình cộng hai tỷ lệ cho kết quả $30\%$ vì gán hai vùng trọng số như nhau. Chương~\ref{sec:ch4-data} tách thêm phần dân số chưa xác định trong cùng mẫu số.
+
+\subsection{Lý thuyết đồ thị và phân tích khả năng tiếp cận}
+\label{sec:ch2-graph}
+\subsubsection{Biểu diễn mạng lưới giao thông bằng đồ thị}
+
+Đồ thị có trọng số được ký hiệu $G=(V,E,w)$, với $V$ là tập đỉnh, $E$ là tập cạnh và $w:E\rightarrow\mathbb{R}_{\geq0}$ là hàm trọng số không âm \cite{cormen2022}. Đối với mạng đi bộ, các đỉnh thể hiện vị trí kết nối trên mạng; cạnh thể hiện đoạn đường có thể đi qua và trọng số được xác định từ chiều dài hoặc chi phí di chuyển. Hai đoạn đường cắt nhau trên mặt phẳng không nhất thiết có kết nối tô-pô, ví dụ cầu vượt đi qua một tuyến đường bên dưới. Do đó, xây dựng đồ thị cần dựa trên kết nối hợp lệ của mạng chứ không chỉ giao điểm hình học.
+
+Đồ thị đường thường thưa. Cấu trúc hàng thưa nén (\textit{compressed sparse row}, CSR) lưu liên tiếp các cung xuất phát từ cùng một đỉnh, dùng bộ nhớ $O(|V|+|E|)$. Thành phần liên thông (\textit{connected component}) trong mạng vô hướng là tập đỉnh tối đại có đường đi giữa mọi cặp. Hai điểm gần nhau trên bản đồ vẫn có thể thuộc hai thành phần khác nhau.
+
+\subsubsection{Bài toán đường đi ngắn nhất}
+
+Một đường đi từ $s$ đến $t$ là dãy đỉnh $P=(v_0=s,\ldots,v_k=t)$ sao cho mọi cặp đỉnh liên tiếp có cạnh hợp lệ tương ứng. Chi phí đường đi và khoảng cách ngắn nhất được xác định bởi
+\begin{align}
+ L(P)&=\sum_{j=0}^{k-1}w(v_j,v_{j+1}),\\
+ \delta_G(s,t)&=\min_{P:s\rightsquigarrow t} L(P).
+\end{align}
+Nếu không có đường đi, $\delta_G(s,t)=+\infty$. Đồ thị đảo chiều (\textit{reversed graph}) $G^{\mathrm{rev}}$ giữ nguyên trọng số và đảo hướng từng cung. Mỗi đường đi từ $u_i$ tới $v_b$ trong $G$ tương ứng với một đường cùng độ dài từ $v_b$ tới $u_i$ trong $G^{\mathrm{rev}}$. Nhờ đó, một lượt tìm từ phía dịch vụ có thể phục vụ nhiều nơi xuất phát.
+
+\subsubsection{Thuật toán Dijkstra}
+
+Dijkstra là thuật toán tìm đường đi ngắn nhất từ một nguồn trên đồ thị có trọng số không âm, được giới thiệu năm 1959 \cite{dijkstra1959}. Thuật toán duy trì nhãn khoảng cách tạm thời $d[v]$ và liên tục lựa chọn đỉnh chưa được xác lập có nhãn nhỏ nhất. Với cạnh $(u,v)$, phép nới lỏng cạnh (\textit{relaxation}) cập nhật
+\begin{equation}
+ d[v]\leftarrow\min\{d[v],d[u]+w(u,v)\}.
+\end{equation}
+Khi một đỉnh được lấy khỏi hàng đợi ưu tiên với nhãn nhỏ nhất hiện hành, khoảng cách của nó là tối ưu: nếu tồn tại một đường đi ngắn hơn qua đỉnh chưa xác lập, đỉnh đầu tiên chưa xác lập trên đường đó phải có nhãn không lớn hơn độ dài của đường đi giả định. Nhãn này nhỏ hơn nhãn vừa lấy ra, mâu thuẫn với cách chọn đỉnh. Lập luận dựa vào trọng số không âm và không áp dụng cho đồ thị có cạnh âm \cite{cormen2022}.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,scale=.9]
+\foreach \n/\x/\y in {A/0/1.2,B/2.5/2.4,C/2.5/0,D/5/2.4,E/5/0,F/7.5/1.2}{\node[circle,draw,fill=blue!8] (\n) at (\x,\y){\n};}
+\foreach \a/\b/\w in {A/B/4,C/D/8,C/E/10,D/F/6}{\draw[gray] (\a)--node[midway,fill=white,inner sep=1pt]{\w}(\b);}
+\foreach \a/\b/\w in {A/C/2,B/C/1,B/D/5,D/E/2,E/F/3}{\draw[green!45!black,very thick] (\a)--node[midway,fill=white,inner sep=1pt]{\w}(\b);}
+\end{tikzpicture}
+\caption{Đồ thị ví dụ với đường đi ngắn nhất từ A đến F được tô đậm.}
+\label{fig:ch2-dijkstra}
+\end{figure}
+
+Với đồ thị vô hướng ở Hình~\ref{fig:ch2-dijkstra}, bảng dưới đây trình bày quá trình cập nhật nhãn từ nguồn A. Nếu mỗi đơn vị trọng số biểu diễn $100$ m, đường đi ngắn nhất A--C--B--D--E--F có chiều dài $1\,300$ m.
+\begin{table}[htbp]\centering\small
+\caption{Các nhãn khoảng cách sau mỗi bước của Dijkstra}
+\label{tab:ch2-dijkstra}
+\begin{tabular}{lrrrrrr}\toprule
+Đỉnh đã xét & A & B & C & D & E & F\\\midrule
+Khởi tạo & 0 & $\infty$ & $\infty$ & $\infty$ & $\infty$ & $\infty$\\
+A & 0 & 4 & 2 & $\infty$ & $\infty$ & $\infty$\\
+C & 0 & 3 & 2 & 10 & 12 & $\infty$\\
+B & 0 & 3 & 2 & 8 & 12 & $\infty$\\
+D & 0 & 3 & 2 & 8 & 10 & 14\\
+E & 0 & 3 & 2 & 8 & 10 & 13\\
+F & 0 & 3 & 2 & 8 & 10 & 13\\\bottomrule
+\end{tabular}\end{table}
+
+\begingroup
+\renewcommand{\algorithmcfname}{Thuật toán}
+\renewcommand{\thealgocf}{\thesection.\arabic{algocf}}
+\setcounter{algocf}{0}
+\begin{algorithm}[htbp]
+\small\DontPrintSemicolon
+\SetKwInput{Given}{Đầu vào}
+\SetKwInput{Result}{Đầu ra}
+\Given{Đồ thị $G$, đỉnh nguồn $s$, ngưỡng $R\geq 0$.}
+\Result{Nhãn khoảng cách của các đỉnh trong ngưỡng.}
+$d\gets\{s:0\}$, $Q\gets\mathrm{MinHeap}([(0,s)])$\;
+\While{$Q\ne\varnothing$}{
+ $(d_u,u)\gets Q.\mathrm{popMin}()$\;
+ \If{$d_u>d[u]$}{\textbf{continue}\;}
+ \ForEach{$(u,v)\in E$ xuất phát từ $u$}{
+  $z\gets d_u+w(u,v)$\;
+  \If{$z\le R$ \textbf{and} $z<d.\mathrm{get}(v,\infty)$}{
+   $d[v]\gets z$, $Q.\mathrm{push}(z,v)$\;
+  }
+ }
+}
+\Return{$d$}\;
+\caption{Dijkstra một nguồn có giới hạn khoảng cách}
+\label{alg:ch2-bounded}
+\end{algorithm}
+\endgroup
+Thuật toán~\ref{alg:ch2-bounded} bỏ qua bản ghi cũ khi đã tìm được nhãn nhỏ hơn. Do trọng số không âm, mọi đoạn đầu của một đường hợp lệ đều nằm trong ngưỡng $R$. Bỏ nhãn lớn hơn $R$ vì thế không làm mất đường đi hợp lệ. Với $m$ cung được xét, mỗi lần cải thiện nhãn tạo nhiều nhất một lần đưa vào hàng đợi. Chi phí dùng đống nhị phân (\textit{binary heap}) là $O((1+m)\log(2+m))$.
+
+\subsubsection{Từ khoảng cách đến khả năng tiếp cận}
+Ký hiệu $u_i$ và $v_b$ lần lượt là hai nút gắn tâm ô $i$ và lối vào $b$ lên mạng, còn $a_i$ và $a_b$ là độ dài hai đoạn nối. Khoảng cách toàn hành trình là $D(i,b)=a_i+\delta_G(u_i,v_b)+a_b$. Dijkstra đa nguồn có giới hạn (\textit{bounded multi-source Dijkstra}) khởi tạo đồng thời các lối vào với nhãn $a_b$. Việc cộng $a_i$ sau truy vấn cho phép dùng lại kết quả tại một đỉnh cho nhiều ô.
+
+Khi khảo sát giờ hoạt động, tập nguồn chỉ gồm các lối đang mở theo lịch tại $t$. Điều kiện $D(i,b)\le d(c,t)$ áp dụng cho toàn bộ hành trình, kể cả hai đoạn nối. Cùng một mạng và cùng tập nguồn cho cùng khoảng cách, nên các mốc trùng tập nguồn có thể dùng lại kết quả. Công thức đầy đủ ở Chương~\ref{sec:ch4-data} nêu rõ trường hợp chỉ có điểm đại diện.
+
+\subsection{Phân cụm, điểm nóng và giới hạn của bản đồ tiếp cận}
+\label{sec:ch2-st}
+Phân cụm không gian (\textit{spatial clustering}) nhóm các đối tượng theo đặc điểm như vị trí hoặc mật độ. Một cụm công viên cho biết các điểm dịch vụ ở gần nhau, nhưng chưa cho biết có bao nhiêu người đi bộ được đến đó.
+
+Phân tích điểm nóng (\textit{hot spot analysis}) đánh giá mức độ tập trung có ý nghĩa thống kê của các giá trị cao hoặc thấp trong không gian. Thống kê Getis--Ord $G_i^*$ xét giá trị tại một địa bàn cùng các địa bàn lân cận \cite{getis1992,ord1995}. Muốn kiểm định sự tập trung của tỷ lệ thiếu tiếp cận, cần xác định quan hệ lân cận và xử lý những nơi có nhiều ô chưa xác định. DACN chỉ trình bày bản đồ mô tả. Màu đậm trên bản đồ không thể hiện ý nghĩa thống kê.
+
+\subsection{Đánh giá tính toán song song}
+\subsubsection{Phân chia công việc và chi phí phối hợp}
+Tính toán song song chia công việc cho nhiều đơn vị xử lý \cite{grama2003}. Các luồng thuộc cùng một tiến trình có thể dùng chung chỉ mục hình học trong bộ nhớ. Trong khi đó, multiprocessing sử dụng các tiến trình có không gian địa chỉ riêng; chúng vẫn có thể ánh xạ cùng một tệp chứa các mảng chỉ đọc để truy cập dữ liệu. Trong cả hai trường hợp, số tác vụ $K$ có thể lớn hơn số đơn vị xử lý $p$. Một đơn vị vừa hoàn thành tác vụ có thể nhận tiếp phần việc đang chờ.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,scale=.9,every node/.style={transform shape}]
+\foreach \i in {0,1,2}{\node[draw,fill=blue!10,minimum width=1.1cm] (a\i) at (1.5*\i,2){CPU};\node[draw,fill=blue!10,minimum width=1.1cm] (b\i) at (6+1.5*\i,2){CPU};\node[draw,fill=green!10,minimum width=1.1cm] (m\i) at (6+1.5*\i,.85){RAM};\draw (b\i)--(m\i);\draw (m\i)--(6+1.5*\i,0);}
+\node[draw,fill=green!10,minimum width=4.2cm,minimum height=.6cm] (m) at (1.5,.4){Bộ nhớ chung};\foreach \i in {0,1,2}{\draw (a\i)--(m.north);}
+\draw[thick] (5.5,0)--(9.5,0);\node[below] at (7.5,0){Mạng truyền thông};
+\node[below] at (1.5,-.4){Bộ nhớ chia sẻ};\node[below] at (7.5,-.4){Bộ nhớ phân tán};
+\end{tikzpicture}
+\caption{Hai mô hình tổ chức bộ nhớ trong tính toán song song.}
+\label{fig:ch2-memory}
+\end{figure}
+
+\subsubsection{Hệ số tăng tốc và hiệu suất song song}
+Gọi $T_{\mathrm{seq}}$ là thời gian bản tuần tự độc lập, $T_p$ là thời gian bản song song với $p$ đơn vị xử lý trên cùng bài toán. Các chỉ số đánh giá gồm
+\begin{equation}
+ S_{\mathrm{seq}}(p)=\frac{T_{\mathrm{seq}}}{T_p},\qquad
+ S_{\mathrm{strong}}(p)=\frac{T_1}{T_p},\qquad E_{\mathrm{strong}}(p)=\frac{S_{\mathrm{strong}}(p)}{p}.
+\end{equation}
+Hệ số $S_{\mathrm{seq}}$ so sánh hiệu năng của phương án song song với bản tuần tự đối chứng. Hệ số $S_{\mathrm{strong}}$ và hiệu suất $E_{\mathrm{strong}}$ đánh giá khả năng mở rộng của cùng một phương án thực thi. Một phiên Spark chỉ dùng một luồng vẫn có chi phí tổ chức tác vụ nên $T_1$ có thể khác $T_{\mathrm{seq}}$.
+
+\subsubsection{Giới hạn theo định luật Amdahl}
+Nếu tỷ lệ $f$ của thời gian tuần tự không thể song song hóa, còn phần công việc có thể song song hóa được chia đều cho $p$ đơn vị, hệ số tăng tốc lý tưởng là \cite{amdahl1967}
+\begin{equation}
+ S(p)=\frac{1}{f+(1-f)/p}.
+\end{equation}
+Ví dụ, với $f=0{,}10$ và $p=8$, hệ số tăng tốc là $4{,}71$ và hiệu suất xấp xỉ $58{,}8\%$. Khi $p$ tăng không giới hạn, hệ số tăng tốc tiến đến $1/f$ nếu $f>0$. Vì vậy, một thuật toán tìm đường nhanh hơn nhiều lần có thể chỉ làm thay đổi rất ít thời gian chung khi phần lớn thời gian dành cho đọc và chuẩn bị dữ liệu.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,x=.31cm,y=.23cm]
+\foreach \y in {0,4,8,12,16}{\draw[gray!25] (0,\y)--(16,\y);\node[left] at (0,\y){\y};}
+\foreach \x in {1,4,8,12,16}{\node[below] at (\x,0){\x};}
+\draw[->] (0,0)--(17,0) node[right]{$p$};\draw[->] (0,0)--(0,17) node[above]{$S(p)$};
+\draw[gray,dashed,thick] (1,1)--(16,16);
+\draw[blue,thick,domain=1:16,samples=45] plot(\x,{1/(.05+.95/\x)});
+\draw[green!55!black,thick,domain=1:16,samples=45] plot(\x,{1/(.10+.90/\x)});
+\draw[orange!80!black,thick,domain=1:16,samples=45] plot(\x,{1/(.20+.80/\x)});
+\foreach \y/\c/\t in {15/gray/Lý tưởng,12/blue/$f=5\%$,9/green!55!black/$f=10\%$,6/orange!80!black/$f=20\%$}{\draw[\c,thick] (19,\y)--(21,\y);\node[right] at (21,\y){\t};}
+\end{tikzpicture}
+\caption{Hệ số tăng tốc lý thuyết theo định luật Amdahl với tỷ lệ tuần tự khác nhau.}
+\label{fig:ch2-amdahl}
+\end{figure}
+
+\subsubsection{Khả năng mở rộng}
+Khả năng mở rộng mạnh (\textit{strong scaling}) mô tả việc tăng $p$ khi giữ nguyên khối lượng bài toán. Khả năng mở rộng yếu (\textit{weak scaling}) xét trường hợp tăng tổng khối lượng sao cho phần việc bình quân trên mỗi đơn vị gần như không đổi. Dãy thí nghiệm thay đổi $p$ trên WSL2 thuộc loại thứ nhất. Tăng ngưỡng đi bộ tại $p$ cố định chỉ làm thay đổi tải truy vấn.
+
+\subsection{Tổ chức dữ liệu và tác vụ}
+\subsubsection{Apache Spark}
+Spark tổ chức tính toán trên các phân vùng dữ liệu. Tiến trình điều phối (\textit{driver}) lập lịch và nhận kết quả, còn các tiến trình thực thi (\textit{executors}) chạy tác vụ \cite{sparkCluster,sparkRDD}. Trong chế độ cục bộ, các tác vụ cùng chia sẻ tài nguyên của một máy. Cấu hình nhiều luồng trong chế độ này không tái tạo được độ trễ truyền dữ liệu giữa các máy.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small, every node/.style={align=center}, >=stealth]
+\node[draw,rounded corners,fill=blue!10,minimum width=5cm] (d) at (0,3.6) {Driver Program\\Lập kế hoạch, điều phối};
+\node[draw,rounded corners,fill=gray!10,minimum width=4cm] (m) at (0,2.3) {Cluster Manager};
+\draw[<->] (d)--(m);
+\foreach \x/\i in {-3/1,3/2}{
+\draw[gray,dashed,rounded corners] (\x-2.5,-1.5) rectangle (\x+2.5,1.2);
+\node at (\x,.9) {Worker node \i};
+\node[draw,fill=green!10,minimum width=4cm,minimum height=.65cm] (e\i) at (\x,.3) {Executor};
+\foreach \j in {-1,1}{\node[draw,fill=blue!5,minimum width=1.6cm,minimum height=.7cm] at (\x+\j,-.7) {Task};}
+\draw[->] (m.south)--(\x,1.25);\draw[->,gray] (d.south west) -| (e\i.west);
+}
+\end{tikzpicture}
+\caption{Mô hình tổ chức ứng dụng Spark trên cụm máy (sơ đồ nguyên lý).}
+\label{fig:ch2-spark}
+\end{figure}
+
+\subsubsection{Trao đổi dữ liệu}
+Xáo trộn dữ liệu (\textit{shuffle}) là việc phân phối lại bản ghi giữa các phân vùng, thường theo khóa \cite{sparkRDD}. Trong bản tìm đường, mỗi tác vụ trả về các cặp mã đỉnh và khoảng cách. Tiến trình điều phối lấy giá trị nhỏ nhất theo đỉnh. Quá trình thu kết quả về tiến trình điều phối vẫn phát sinh chi phí truyền dữ liệu, dù không thực hiện phép nhóm theo khóa phân tán.
+
+\subsubsection{Apache Sedona}
+
+Apache Sedona phát triển từ hướng nghiên cứu GeoSpark về quản lý và xử lý dữ liệu không gian trên Apache Spark \cite{yu2019}. Trong khi Spark cung cấp cơ chế tính toán và tổ chức dữ liệu phân vùng, Sedona cung cấp các kiểu hình học, toán tử không gian, cấu trúc chỉ mục và cơ chế tối ưu truy vấn chuyên biệt. Các thành phần này cho phép biểu diễn phép toán hình học dưới dạng truy vấn, giảm lượng mã ứng dụng cần thiết.
+
+Hai cách tiếp cận thường gặp là SpatialRDD và Spatial SQL. SpatialRDD cho phép thao tác trên tập đối tượng hình học có phân vùng và chỉ mục, còn Spatial SQL tích hợp các biểu thức không gian vào DataFrame và kế hoạch truy vấn. Cấu hình phân vùng cho SpatialRDD và kế hoạch truy vấn Spatial SQL được quản lý riêng \cite{sedonaRDD,sedonaSQL}.
+
+Trong DACN, Shapely chiếu điểm lên đoạn đường. Sedona chỉ đối chiếu khoảng cách từ điểm đến đoạn bằng \texttt{ST\_Distance} trên mẫu. Spark tổ chức tác vụ tìm đường bằng Python. Khoảng cách hình học trong phép đối chiếu không thay thế được quãng đường ngắn nhất trên mạng.
+
+\subsubsection{Phân vùng không gian}
+Lưới đều (\textit{uniform grid}) chia miền theo các đường cắt cách đều. Cây tứ phân (\textit{quadtree}) chia tiếp những ô thỏa điều kiện tách \cite{finkel1974}. Cây KDB (\textit{K-D-B-tree}) phân chia miền nhiều chiều bằng các lát cắt theo trục \cite{robinson1981}. Phân vùng không gian phân phối đối tượng giữa các tác vụ; chỉ mục cục bộ hỗ trợ tìm các đối tượng ứng viên trong mỗi phân vùng.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,scale=.9]
+\foreach \s/\name in {0/Uniform Grid,5/Quadtree,10/KDB-tree}{
+\begin{scope}[xshift=\s cm]
+\draw (0,0) rectangle(4,4);
+\foreach \i in {1,...,65}{\pgfmathsetmacro\xx{.15+1.55*mod(\i*37,67)/67}\pgfmathsetmacro\yy{2.1+1.7*mod(\i*23,71)/71}\fill[blue!70] (\xx,\yy) circle(1.05pt);}
+\foreach \i in {1,...,19}{\pgfmathsetmacro\xx{.15+3.7*mod(\i*17,23)/23}\pgfmathsetmacro\yy{.1+3.8*mod(\i*11,29)/29}\fill[blue!70] (\xx,\yy) circle(1.05pt);}
+\node[below] at(2,0){\name};
+\ifnum\s=0 \draw[red] (0,0) grid (4,4);\fi
+\ifnum\s=5 \draw[red] (2,0)--(2,4) (0,2)--(4,2) (1,2)--(1,4) (0,3)--(2,3) (.5,3)--(.5,4) (0,3.5)--(1,3.5) (1.5,2)--(1.5,3) (1,2.5)--(2,2.5);\fi
+\ifnum\s=10 \draw[red] (1.2,0)--(1.2,4) (0,2.6)--(1.2,2.6) (0,3.25)--(1.2,3.25) (.65,2.6)--(.65,3.25) (1.2,2.8)--(4,2.8) (1.8,2.8)--(1.8,4) (1.2,1.2)--(4,1.2);\fi
+\end{scope}}
+\end{tikzpicture}
+\caption{Nguyên lý phân chia không gian trên cùng tập điểm giả định. Các đường cắt chỉ minh họa, không phải đầu ra của Sedona.}
+\label{fig:ch2-partition}
+\end{figure}
+
+Đa giác cắt nhiều miền có thể được gửi đến nhiều tác vụ để tránh bỏ sót cặp điểm và đa giác ở biên. Các cặp lặp được nhận diện bằng mã hai đối tượng. Phép chia nguồn tìm đường có tính chất khác. Mỗi nhóm đọc toàn bộ mạng nên đường đi được phép vượt ranh và phép hợp nhất lấy khoảng cách nhỏ nhất.
+
+\subsubsection{Lệch dữ liệu và cân bằng tải}
+Lệch dữ liệu (\textit{data skew}) xuất hiện khi các phân vùng có số bản ghi hoặc chi phí xử lý rất khác nhau. Cân bằng tải (\textit{load balancing}) nhằm giảm chênh lệch khối lượng công việc giữa các đơn vị xử lý và thời gian chờ tác vụ hoàn thành chậm nhất (\textit{straggler}). Nếu bốn đơn vị bắt đầu đồng thời và mỗi đơn vị nhận một tác vụ có chi phí lần lượt 95, 30, 15 và 20, thời gian hoàn thành là 95 đơn vị, trong khi tải trung bình chỉ là 40.
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,x=.047cm,y=.55cm]
+\foreach \i/\v in {1/95,2/30,3/15,4/20}{\node[left] at (0,-\i){Tác vụ \i};\fill[red!45] (0,-\i-.25) rectangle (\v,-\i+.25);\node[right] at(\v,-\i){\v};}
+\foreach \i in {1,...,4}{\node[left] at (150,-\i){Tác vụ \i};\fill[green!50!black!60] (150,-\i-.25) rectangle (190,-\i+.25);\node[right] at(190,-\i){40};}
+\node at(45,0){Mất cân bằng};\node at(175,0){Cân bằng};
+\end{tikzpicture}
+\caption{Hai cách phân chia tổng tải 160 đơn vị, với bốn tác vụ thực thi đồng thời và bỏ qua chi phí điều phối.}
+\label{fig:ch2-skew}
+\end{figure}
+
+Việc chia nguồn theo vị trí có thể giảm số đỉnh bị duyệt bởi nhiều tác vụ. Tuy nhiên, các nguồn gần nhau cũng có thể tập trung ở nơi mạng dày đặc. Chương~\ref{sec:experiments} đối chiếu cả thời gian và số cặp khoảng cách trả về để xem hai đại lượng này thay đổi cùng nhau đến mức nào.
+
+\subsubsection{Các mô hình thực thi khác}
+Python cung cấp cơ chế tổ chức nhóm tiến trình cục bộ thông qua thư viện \texttt{multiprocessing} \cite{pythonParallel}. Dask tổ chức công việc theo đồ thị tác vụ, còn MPI cung cấp giao diện trao đổi thông điệp giữa các tiến trình \cite{dask2015,mpi41}. Thực nghiệm sử dụng multiprocessing và Spark để so sánh hai cách thực hiện cùng phép chia nguồn trên một máy.

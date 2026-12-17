@@ -1,0 +1,71 @@
+{
+  "checks": "PASS",
+  "smoke": false,
+  "graph": "20261217_154750_631850",
+  "linux_reference": "20261217_085546_218227",
+  "system": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "logical_cpu": 32,
+  "ram": 16620052480,
+  "python": "3.11.18",
+  "versions": {
+    "pyspark": "3.5.5",
+    "apache-sedona": "1.7.2",
+    "jdk4py": "17.0.9.2",
+    "numpy": "2.3.3",
+    "pandas": "2.3.3",
+    "psutil": "7.0.0"
+  },
+  "execution_order": [
+    [
+      "spark",
+      8
+    ],
+    [
+      "spark",
+      2
+    ],
+    [
+      "mp",
+      2
+    ],
+    [
+      "mp",
+      16
+    ],
+    [
+      "spark",
+      4
+    ],
+    [
+      "seq",
+      1
+    ],
+    [
+      "mp",
+      8
+    ],
+    [
+      "spark",
+      16
+    ],
+    [
+      "mp",
+      4
+    ],
+    [
+      "mp",
+      1
+    ],
+    [
+      "spark",
+      1
+    ]
+  ],
+  "seed": 42,
+  "rows": 406,
+  "warmups": 2,
+  "repeats": 5,
+  "partitions": "one per worker",
+  "time_zone": "UTC"
+}

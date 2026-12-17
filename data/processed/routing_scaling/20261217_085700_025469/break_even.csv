@@ -1,0 +1,5 @@
+service,engine,workers,first_faster_m,faster_at_min,all_faster_radii,transitions
+park,mp,4,100,True,100 200 300 400 500 800 1000,
+park,spark,4,400,False,400 500 800 1000,300-400: gain
+school,mp,4,100,True,100 200 300 400 500 800 1000,
+school,spark,4,500,False,500 800 1000,400-500: gain

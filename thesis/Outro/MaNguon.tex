@@ -1,0 +1,29 @@
+\section{Mã nguồn đồ án và cách sử dụng}
+\label{app:source-code}
+
+Mã nguồn của đồ án được cung cấp tại \url{https://github.com/httiendat191/DACN}. Các tệp dưới đây nằm trong thư mục \texttt{scripts/} và tương ứng với từng bước của quy trình phân tích khả năng tiếp cận đi bộ.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}p{.29\linewidth}X@{}}
+\toprule
+\textbf{Công việc} & \textbf{Tệp mã nguồn} \\
+\midrule
+Chuẩn bị dữ liệu & \path{prepare_accessibility_data.py} chuẩn hóa địa giới, lưới dân số và dữ liệu OSM. \path{validate_services.py} tạo danh sách dịch vụ v1. \\
+Xây dựng mạng & \path{osm_routing.py} dựng mạng theo mã nút OSM. \path{edge_snap.py} gắn các điểm dân cư và dịch vụ vào cạnh đường. \\
+Tìm đường tuần tự & Hàm \texttt{search} trong \path{routing5.py} thực hiện Dijkstra đa nguồn có giới hạn. \\
+Tìm đường song song & \path{routing_workers.py} phân phối các nhóm nguồn cho multiprocessing hoặc Spark cục bộ rồi hợp nhất kết quả tìm đường. \\
+Đo hiệu năng & \path{benchmark_routing.py} đối chiếu ba cách thực thi. Trên WSL2, \path{scale_linux.py} đo ảnh hưởng của số đơn vị xử lý. \\
+Đối chiếu báo cáo & \path{verify_report.py} kiểm tra các số liệu đã công bố. Thư mục \texttt{tests/} chứa các ca kiểm thử của chương trình. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Tệp \path{documents/TaiLap.md} mô tả cách tạo môi trường, chuẩn bị dữ liệu và chạy lại từng phép đo. Để đối chiếu các số liệu trong báo cáo, biên dịch \path{thesis/main.tex} bằng pdfLaTeX, cài các phụ thuộc Python theo hướng dẫn rồi chạy lệnh sau từ thư mục gốc.
+
+\begin{verbatim}
+python scripts/verify_report.py documents/report_runs.json
+\end{verbatim}
+
+Lệnh trên sử dụng các bảng kết quả đã lưu. Việc tính lại kết quả từ dữ liệu GIS gốc cần đúng phiên bản đầu vào được mô tả ở Phụ lục~\ref{sec:reproduce}.

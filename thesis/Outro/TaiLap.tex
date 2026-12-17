@@ -1,0 +1,37 @@
+\section{Dữ liệu và quy trình tái lập}
+\label{sec:reproduce}
+\subsection{Tái lập phiên bản dữ liệu dùng trong thực nghiệm}
+
+Quy trình chuẩn bị dữ liệu tách biệt bước xử lý tự động với các quyết định hiệu chỉnh thủ công. Chương trình \texttt{prepare\_accessibility\_data.py} đọc lớp địa giới, ba lưới WorldPop và tệp OSM. Sau khi áp dụng các nhãn trong \texttt{reviewed.csv}, kết quả trung gian còn 1.888 bản ghi. Chương trình \texttt{validate\_services.py} đọc kết quả này, đối chiếu mã đối tượng với bảng rà soát của bốn phường rồi áp dụng quyết định bổ sung đối với VT-P01. Tệp dịch vụ dùng cho thực nghiệm là \texttt{services\_v1.parquet} với 1.887 bản ghi.
+
+\begin{table}[htbp]
+\centering
+\caption{Các tệp dùng để kiểm tra lại phiên bản v1}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Tệp & Nội dung và phạm vi\\
+\midrule
+\texttt{audit.csv} & Danh sách 77 bản ghi ở bốn phường, nhãn ban đầu và quyết định giữ hoặc loại từng bản ghi.\\
+\texttt{audit.gpkg} & Vị trí của cùng 77 bản ghi, bao gồm cả các điểm bị loại để có thể xem lại trên bản đồ.\\
+\texttt{name\_metrics.csv} & Số tên phân biệt, số tên khớp và hai tỷ lệ ghép tên trước và sau hiệu chỉnh theo từng phường.\\
+\texttt{unmatched.csv} & Sáu tên trong danh mục giáo dục chưa ghép được với bản ghi OSM cùng phường và nguồn đối chiếu.\\
+\texttt{services\_v1.parquet} & Các bản ghi còn lại trong toàn vùng tìm kiếm, bao gồm phần mở rộng 2~km.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\subsection{Mã nguồn và kết quả}
+Các đường dẫn dưới đây tính từ thư mục gốc của dự án. Mã nguồn nằm trong \texttt{scripts/}, kiểm thử nằm trong \texttt{tests/}. Các lệnh, mã băm đầu vào, môi trường và kết quả kiểm tra được mô tả trong \texttt{documents/TaiLap.md} của bộ mã đi kèm.
+\begin{table}[htbp]\centering\small
+\caption{Đối chiếu phép đo với chương trình tái lập}
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Chương trình & Đầu ra dùng trong báo cáo\\\midrule
+\texttt{compare\_snapping.py} & Bảng đổi trạng thái khi gắn vào đỉnh hoặc cạnh trên mạng gộp theo tọa độ.\\
+\texttt{benchmark\_routing.py} & Mạng theo mã OSM, khoảng cách đối chứng, kết quả theo địa bàn và đợt đo Windows.\\
+\texttt{compare\_wsl.py}, \texttt{scale\_linux.py} & Phép đo giữa hai môi trường và phép đo mở rộng trên WSL2.\\
+\texttt{hourly\_pilot.py} & Hai nhóm dịch vụ, mỗi nhóm có 48 dòng trong \texttt{documents/hourly\_pilot.csv}.\\
+\texttt{pipeline\_benchmark.py} & Thời gian từng bước, độ nhạy của giới hạn gắn điểm và ngưỡng hành trình.\\
+\texttt{source\_experiments.py} & Thời gian chia nguồn và tìm đường, số cặp trả về, trọng số tăng thêm theo kịch bản.\\
+\texttt{report\_maps.py} & Bản đồ dữ liệu và biểu đồ độ nhạy theo ngưỡng.\\\bottomrule
+\end{tabularx}\end{table}
+
+Mã nút, thứ tự cạnh và thứ tự gắn điểm quyết định chỉ số của các đỉnh được chèn vào mạng. Khi tái lập thực nghiệm, mỗi mảng khoảng cách phải được sử dụng cùng các mảng đồ thị đã tạo ra kết quả đó. Không dùng trực tiếp chỉ số đỉnh của mạng gộp theo tọa độ để tra mạng theo mã OSM.
